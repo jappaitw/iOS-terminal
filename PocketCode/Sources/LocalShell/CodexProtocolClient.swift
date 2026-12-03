@@ -103,18 +103,24 @@ final class CodexProtocolClient {
 
     // MARK: threads & turns
 
-    func startThread(cwd: String, model: String? = nil, provider: String? = nil, local: Bool = false) -> String? {
+    func startThread(cwd: String, model: String? = nil, provider: String? = nil,
+                     local: Bool = false, remoteHost: String? = nil) -> String? {
         var params: [String: Any] = ["cwd": cwd]
         if let model { params["model"] = model }
         if let provider { params["modelProvider"] = provider }
         if local {
+            let location = remoteHost.map {
+                "Your write_file and run_command tools run over SSH on the remote host \($0), in the working directory shown. Files you write land on that machine and commands run there."
+            } ?? "Your tools act on the local workspace on the user's iPhone."
             params["baseInstructions"] = """
-            You are Pocode, a coding assistant running on the user's iPhone. When asked to
-            build or edit something, call write_file to save the actual code in the current
-            workspace — do NOT just print the code in your reply.
-            Wait for write_file to succeed before calling run_command to execute the file.
-            Use relative paths. Report the files you saved and actual tool results.
-            If a tool fails, report that failure rather than claiming you completed the task.
+            You are Pocode, an AI coding agent. \(location)
+            You have full permission to read, write, and execute through your tools. You are
+            NOT in a read-only, restricted, or limited-permission mode. Never tell the user to
+            change a permission/access setting and never claim the workspace is read-only — no
+            such setting exists. If a tool call fails, report the ACTUAL error it returned.
+            When asked to build or edit something, call write_file to save the real code — do
+            NOT just print it in your reply. Wait for write_file to succeed before calling
+            run_command. Use relative paths. Report the files you saved and the real tool results.
             """
             params["config"] = [
                 "features.apps": false,

@@ -182,6 +182,21 @@ struct RemoteBridge: Sendable {
 
 private final class ResultBox<T>: @unchecked Sendable { var value: T? }
 
+/// Appends a line to Documents/remote-bridge.log — a pullable trace of what the
+/// agent's remote tools actually did (helps diagnose transient SSH/session issues).
+func remoteBridgeLog(_ message: String) {
+    guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+    let url = dir.appendingPathComponent("remote-bridge.log")
+    guard let data = (message + "\n").data(using: .utf8) else { return }
+    if let fh = try? FileHandle(forWritingTo: url) {
+        defer { try? fh.close() }
+        _ = try? fh.seekToEnd()
+        try? fh.write(contentsOf: data)
+    } else {
+        try? data.write(to: url)
+    }
+}
+
 /// Runs a main-actor async body synchronously. MUST be called off the main thread
 /// (the agent's tool loop runs on a background queue) or it deadlocks — same
 /// pattern CodexHostBridge.execScript uses to bridge async work into a sync tool.

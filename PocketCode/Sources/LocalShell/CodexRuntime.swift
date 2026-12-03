@@ -205,10 +205,11 @@ enum CodexRuntime {
         let cwd = remote?.cwd ?? ctx.state.cwd.path
         let threadId: String?
         if let local {
-            threadId = client.startThread(cwd: cwd, model: local.model, provider: local.provider, local: true)
+            threadId = client.startThread(cwd: cwd, model: local.model, provider: local.provider,
+                                          local: true, remoteHost: remote?.host)
         } else {
             // Cloud gpt uses the SAME Pocode tools path (dynamicTools, no code-mode).
-            threadId = client.startThread(cwd: cwd, local: true)
+            threadId = client.startThread(cwd: cwd, local: true, remoteHost: remote?.host)
         }
         guard let threadId else {
             return ctx.fail("could not start a codex thread", status: 1)

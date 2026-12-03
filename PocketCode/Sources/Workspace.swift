@@ -600,6 +600,7 @@ final class Workspace: ObservableObject {
             writeFile: { path, content in
                 blockingMainActor {
                     let full = path.hasPrefix("/") ? path : PathUtil.join(cwd, path)
+                    remoteBridgeLog("write_file \(full) (\(content.utf8.count)B) sftp=\(connection.sftp != nil)")
                     let parent = (full as NSString).deletingLastPathComponent
                     if !parent.isEmpty {
                         _ = await connection.runFull("mkdir -p \(PathUtil.shellQuote(parent))", cwd: cwd)
@@ -607,17 +608,24 @@ final class Workspace: ObservableObject {
                     if connection.sftp != nil {
                         do {
                             try await connection.makeFileSystem().write(Data(content.utf8), to: full)
+                            remoteBridgeLog("write_file OK (sftp) \(full)")
                             return (true, "Saved \(full)")
-                        } catch { /* SFTP failed mid-session — fall back to shell */ }
+                        } catch { remoteBridgeLog("write_file sftp threw: \(error)") }
                     }
                     let b64 = Data(content.utf8).base64EncodedString()
                     let (code, out) = await connection.runFull(
                         "printf %s \(PathUtil.shellQuote(b64)) | base64 -d > \(PathUtil.shellQuote(full))", cwd: cwd)
+                    remoteBridgeLog("write_file base64 exit=\(code) \(out.prefix(120))")
                     return code == 0 ? (true, "Saved \(full)") : (false, "Write failed: \(out)")
                 }
             },
             run: { command in
-                blockingMainActor { await connection.runFull(command, cwd: cwd) }
+                blockingMainActor {
+                    remoteBridgeLog("run_command: \(command)")
+                    let (code, out) = await connection.runFull(command, cwd: cwd)
+                    remoteBridgeLog("run_command exit=\(code) out=\(out.prefix(200))")
+                    return (code, out)
+                }
             }
         )
     }
