@@ -317,7 +317,7 @@ enum ShellExecutor {
     }
 
     private static func runPipeline(_ p: ShellPipeline, state: ShellState, terminal: ShellOutput, terminalError: ShellOutput,
-                                    input: ShellInput?, services: ShellServices, onContext: (ShellContext) -> Void) async -> Int32 {
+                                    input: ShellInput?, services: ShellServices, onContext: @escaping (ShellContext) -> Void) async -> Int32 {
         var piped: Data?
         var status: Int32 = 0
         for (n, cmd) in p.commands.enumerated() {
@@ -377,6 +377,23 @@ enum ShellExecutor {
             } else if args[0] == "wasm" {
                 if let wasm = services.runWasm { status = await wasm(ctx) }
                 else { status = ctx.fail("the wasm runtime isn't included in this build", status: 127) }
+            } else if args[0] == "sh" || args[0] == "bash" || args[0].hasSuffix(".sh") {
+                // Run a shell script through our own parser/executor — agents
+                // write `./tool.sh` and expect it to work on-device too.
+                let scriptPath = args[0].hasSuffix(".sh") ? args[0] : args.count > 1 ? args[1] : nil
+                if let scriptPath,
+                   let url = try? state.sandbox.resolve(scriptPath, from: state.cwd),
+                   let text = try? String(contentsOf: url, encoding: .utf8) {
+                    do {
+                        status = await run(try ShellParser.parse(text), state: state,
+                                           terminal: terminal, terminalError: terminalError,
+                                           input: nil, services: services, onContext: onContext)
+                    } catch {
+                        status = ctx.fail(error.localizedDescription, status: 2)
+                    }
+                } else {
+                    status = ctx.fail("\(scriptPath ?? args[0]): no such script", status: 127)
+                }
             } else {
                 stderr.line("pocketcode: \(args[0]): command not found (type `help` for the list)")
                 status = 127

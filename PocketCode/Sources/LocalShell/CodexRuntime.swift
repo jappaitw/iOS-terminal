@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import os
 
 private let codexLog = Logger(subsystem: "com.jlmxstudio.pocketcode", category: "codex")
@@ -187,6 +188,10 @@ enum CodexRuntime {
                 let tail = text.split(separator: "\n").suffix(14).joined(separator: "\r\n  ")
                 out("\u{1B}[33mPrevious engine crash log:\u{1B}[0m\r\n  \(tail)\r\n")
             }
+            // Rotate instead of wiping: the post-mortem survives one more session
+            // (cat codex-home/engine-stderr.prev.log) instead of being destroyed
+            // the moment a new session starts.
+            try? data.write(to: Self.home.appendingPathComponent("engine-stderr.prev.log"))
             try? Data().write(to: stderrLog)
         }
 
@@ -194,6 +199,17 @@ enum CodexRuntime {
         let local = wantLocal ? await LocalModelBackend.ensureRunning(out: out) : nil
         if wantLocal && local == nil {
             return ctx.fail("Could not start the selected local model. Check Models in Settings and try again.", status: 1)
+        }
+        if local != nil {
+            // Local inference is slow; if the screen auto-locks while the model is
+            // thinking, iOS backgrounds the app, revokes Metal, and the llama
+            // server dies mid-answer. Keep the screen awake for the session.
+            await MainActor.run { UIApplication.shared.isIdleTimerDisabled = true }
+        }
+        defer {
+            if local != nil {
+                Task { @MainActor in UIApplication.shared.isIdleTimerDisabled = false }
+            }
         }
 
         if local == nil {
