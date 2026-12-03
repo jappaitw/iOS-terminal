@@ -1,9 +1,32 @@
 import SwiftUI
 
+/// Keeps the process (and its sockets: SSH, a running AI turn, the local model
+/// server) alive for the ~30s of background grace iOS grants on request — so a
+/// quick app switch (reply to a message, look something up) no longer kills the
+/// connection. Longer stays still suspend; ensureConnected() rebuilds on return.
+@MainActor
+enum BackgroundGrace {
+    private static var task: UIBackgroundTaskIdentifier = .invalid
+
+    static func begin() {
+        guard task == .invalid else { return }
+        task = UIApplication.shared.beginBackgroundTask(withName: "pocode.keepalive") {
+            end() // expiration: give the slot back before iOS force-kills it
+        }
+    }
+
+    static func end() {
+        guard task != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(task)
+        task = .invalid
+    }
+}
+
 @main
 struct PocketCodeApp: App {
     @StateObject private var hosts = HostStore()
     @StateObject private var settings = AppSettings.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         LocalFileSystem.seedWelcomeProjectIfNeeded()
@@ -18,6 +41,13 @@ struct PocketCodeApp: App {
                 .tint(VS.accent)
         }
         .commands { WorkspaceCommands() }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background: BackgroundGrace.begin()
+            case .active: BackgroundGrace.end()
+            default: break
+            }
+        }
     }
 }
 
