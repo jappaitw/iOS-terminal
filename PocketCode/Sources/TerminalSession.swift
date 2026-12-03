@@ -31,6 +31,8 @@ final class TerminalSession: NSObject, ObservableObject, Identifiable, TerminalV
     /// Local backend (nil for an SSH terminal).
     private(set) var shell: LocalShell?
     private var startsAgent = false
+    /// The agent command auto-run when `startsAgent` (local → "pocode", remote attach → "codex").
+    private var agentCommand = "pocode"
     var isLocal: Bool { shell != nil }
     /// Bumped on every start; a finishing task only updates state if it is still the current run.
     private var runID = 0
@@ -65,13 +67,15 @@ final class TerminalSession: NSObject, ObservableObject, Identifiable, TerminalV
     }
 
     /// A terminal running PocketCode's local shell inside `root` (no SSH).
-    init(localRoot: URL, index: Int, initialDirectory: String?, services: ShellServices, agent: Bool = false) {
+    init(localRoot: URL, index: Int, initialDirectory: String?, services: ShellServices,
+         agent: Bool = false, agentCommand: String = "pocode") {
         self.client = nil
         self.initialDirectory = initialDirectory
         self.title = agent ? "Pocode \(index)" : "local \(index)"
         self.terminalView = PocketTerminalView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
         super.init()
         startsAgent = agent
+        self.agentCommand = agentCommand
         configureView()
         let tv = terminalView
         shell = LocalShell(root: localRoot, services: services) { [weak self, weak tv] text in
@@ -117,7 +121,7 @@ final class TerminalSession: NSObject, ObservableObject, Identifiable, TerminalV
         input.set(continuation)
         if let shell {
             startLocal(shell, stream: stream, run: run)
-            if startsAgent { continuation.yield(Array("pocode\r".utf8)) }
+            if startsAgent { continuation.yield(Array("\(agentCommand)\r".utf8)) }
             return
         }
         guard let client else { return }

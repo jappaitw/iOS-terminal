@@ -160,6 +160,37 @@ struct ShellServices: Sendable {
     var runClaude: (@Sendable (ShellContext) async -> Int32)?
     var runBench: (@Sendable (ShellContext) async -> Int32)?
     var runGit: (@Sendable (ShellContext) async -> Int32)?
+    /// When set, the AI agent (codex/pocode) routes its file/exec tools to a
+    /// remote SSH host instead of the on-device sandbox — so the agent's brain
+    /// stays in the app but its hands reach a machine that has nothing installed.
+    var remote: RemoteBridge?
+}
+
+/// Routes an AI agent's `write_file` / `run_command` tools to a remote SSH host.
+/// The model and agent loop still run in the app; only the two tools reach out
+/// over SSH (and SFTP when available), so the remote needs no CLI/agent/server.
+struct RemoteBridge: Sendable {
+    /// Host shown to the user (e.g. "nas2.local").
+    let host: String
+    /// Remote working directory the agent operates in.
+    let cwd: String
+    /// (path, content) → (success, message). Blocks until done; call OFF the main thread.
+    let writeFile: @Sendable (String, String) -> (Bool, String)
+    /// command → (exitCode, combined stdout+stderr). Blocks; call OFF the main thread.
+    let run: @Sendable (String) -> (Int32, String)
+}
+
+private final class ResultBox<T>: @unchecked Sendable { var value: T? }
+
+/// Runs a main-actor async body synchronously. MUST be called off the main thread
+/// (the agent's tool loop runs on a background queue) or it deadlocks — same
+/// pattern CodexHostBridge.execScript uses to bridge async work into a sync tool.
+func blockingMainActor<T>(_ body: @escaping @MainActor () async -> T) -> T {
+    let box = ResultBox<T>()
+    let sem = DispatchSemaphore(value: 0)
+    Task { @MainActor in box.value = await body(); sem.signal() }
+    sem.wait()
+    return box.value!
 }
 
 /// Variable, tilde and glob expansion.

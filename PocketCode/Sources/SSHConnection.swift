@@ -206,6 +206,26 @@ final class SSHConnection {
         }
     }
 
+    /// Runs `command` in `cwd` and returns (exitCode, combined stdout+stderr).
+    /// `run(_:)` above swallows stderr and the exit status (Citadel throws on
+    /// either), so the agent's `run_command` tool needs this: stderr is merged
+    /// with `2>&1` and the real `$?` is appended in a marker, leaving the outer
+    /// stream a clean exit-0 that `run` is happy to return.
+    func runFull(_ command: String, cwd: String, timeoutSeconds: UInt64 = 120) async -> (Int32, String) {
+        let script = "cd \(PathUtil.shellQuote(cwd)) 2>/dev/null; { \(command); } 2>&1; printf '\\n__PCEXIT__%d' \"$?\""
+        do {
+            let text = try await run(script, timeoutSeconds: timeoutSeconds)
+            guard let r = text.range(of: "__PCEXIT__", options: .backwards) else {
+                return (0, text.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+            let code = Int32(text[r.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
+            let out = String(text[..<r.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+            return (code, out)
+        } catch {
+            return (124, "remote command failed: \(error.localizedDescription)")
+        }
+    }
+
     /// Retries the SFTP subsystem on the existing session (e.g. after the user enabled it on the server).
     func reopenSFTP() async -> SFTPClient? {
         if let sftp { return sftp }

@@ -49,6 +49,9 @@ struct TerminalPanel: View {
             .frame(maxWidth: 220)
             Group {
                 Button { workspace.newTerminal() } label: { Image(systemName: "plus") }
+                // Starts an AI agent terminal. On a remote workspace the agent's tools
+                // run on the remote host (zero install there); locally it runs on-device.
+                Button { workspace.newTerminal(agent: true) } label: { Image(systemName: "sparkles") }
                 if let s = workspace.activeTerminal {
                     Button { workspace.killTerminal(s) } label: { Image(systemName: "trash") }
                     TerminalMenu(session: s)

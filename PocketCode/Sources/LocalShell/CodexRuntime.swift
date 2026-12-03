@@ -198,7 +198,11 @@ enum CodexRuntime {
             }
         }
 
-        let cwd = ctx.state.cwd.path
+        // When attached to a remote host, the agent's tools (write_file/run_command)
+        // run there, so the thread's working directory is the remote cwd — not the
+        // on-device scratch root the interactive shell happens to sit in.
+        let remote = ctx.services.remote
+        let cwd = remote?.cwd ?? ctx.state.cwd.path
         let threadId: String?
         if let local {
             threadId = client.startThread(cwd: cwd, model: local.model, provider: local.provider, local: true)
@@ -210,7 +214,11 @@ enum CodexRuntime {
             return ctx.fail("could not start a codex thread", status: 1)
         }
 
-        out("\r\nAsk \(agentName) to build or change something in \u{1B}[2m\(ctx.state.sandbox.display(ctx.state.cwd))\u{1B}[0m.\r\n")
+        if let remote {
+            out("\r\n\u{1B}[32mAttached to \(remote.host)\u{1B}[0m — files and commands run on the remote at \u{1B}[2m\(remote.cwd)\u{1B}[0m. Nothing is installed there.\r\n")
+        } else {
+            out("\r\nAsk \(agentName) to build or change something in \u{1B}[2m\(ctx.state.sandbox.display(ctx.state.cwd))\u{1B}[0m.\r\n")
+        }
         while true {
             out("\r\n\u{1B}[36m\(promptName)›\u{1B}[0m ")
             guard let line = input.readLine() else { break }

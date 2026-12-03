@@ -544,7 +544,22 @@ final class Workspace: ObservableObject {
         let dir = directory ?? (rootPath.isEmpty ? nil : rootPath)
         let session: TerminalSession
         if let connection {
-            session = TerminalSession(client: connection.client, index: terminalCounter, initialDirectory: dir)
+            if agent {
+                // Remote attach: Pocode's shell runs on-device, but the AI agent's
+                // write_file/run_command tools target the remote host over SSH/SFTP —
+                // so the remote needs nothing installed. The local shell sits in a
+                // throwaway scratch dir it won't really use.
+                var services = localShellServices()
+                services.remote = Self.makeRemoteBridge(connection: connection, cwd: dir ?? rootPath)
+                let scratch = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("pocode-remote-\(terminalCounter)", isDirectory: true)
+                try? FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+                session = TerminalSession(localRoot: scratch, index: terminalCounter,
+                                          initialDirectory: nil, services: services,
+                                          agent: true, agentCommand: "codex")
+            } else {
+                session = TerminalSession(client: connection.client, index: terminalCounter, initialDirectory: dir)
+            }
         } else {
             guard !rootPath.isEmpty else { terminalCounter -= 1; return }
             let root = URL(fileURLWithPath: rootPath)
@@ -573,6 +588,38 @@ final class Workspace: ObservableObject {
         services.runBench = BenchmarkRuntime.shellCommand
         services.runGit = GitRuntime.shellCommand
         return services
+    }
+
+    /// Bridge that runs the AI agent's file/exec tools on `connection`'s host.
+    /// write_file prefers SFTP and falls back to base64-over-SSH (so a NAS with
+    /// SFTP disabled still works); run_command runs in the remote cwd.
+    private static func makeRemoteBridge(connection: SSHConnection, cwd: String) -> RemoteBridge {
+        RemoteBridge(
+            host: connection.host.hostname,
+            cwd: cwd,
+            writeFile: { path, content in
+                blockingMainActor {
+                    let full = path.hasPrefix("/") ? path : PathUtil.join(cwd, path)
+                    let parent = (full as NSString).deletingLastPathComponent
+                    if !parent.isEmpty {
+                        _ = await connection.runFull("mkdir -p \(PathUtil.shellQuote(parent))", cwd: cwd)
+                    }
+                    if connection.sftp != nil {
+                        do {
+                            try await connection.makeFileSystem().write(Data(content.utf8), to: full)
+                            return (true, "Saved \(full)")
+                        } catch { /* SFTP failed mid-session — fall back to shell */ }
+                    }
+                    let b64 = Data(content.utf8).base64EncodedString()
+                    let (code, out) = await connection.runFull(
+                        "printf %s \(PathUtil.shellQuote(b64)) | base64 -d > \(PathUtil.shellQuote(full))", cwd: cwd)
+                    return code == 0 ? (true, "Saved \(full)") : (false, "Write failed: \(out)")
+                }
+            },
+            run: { command in
+                blockingMainActor { await connection.runFull(command, cwd: cwd) }
+            }
+        )
     }
 
     func killTerminal(_ session: TerminalSession) {

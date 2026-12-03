@@ -196,6 +196,28 @@ final class CodexProtocolClient {
 
     private func runLocalTool(_ params: [String: Any], workspace: ShellContext) -> (Bool, String) {
         let arguments = params["arguments"] as? [String: String] ?? [:]
+
+        // Attached to a remote host: the same two tools run over SSH/SFTP, so the
+        // files land on the remote and commands run in its native environment —
+        // nothing is installed there.
+        if let remote = workspace.services.remote {
+            switch params["tool"] as? String {
+            case "write_file":
+                guard let path = arguments["path"], !path.isEmpty, let content = arguments["content"] else {
+                    return (false, "write_file requires a path and content.")
+                }
+                return remote.writeFile(path, content)
+            case "run_command":
+                guard let command = arguments["command"], !command.isEmpty else {
+                    return (false, "run_command requires a command.")
+                }
+                let (code, output) = remote.run(command)
+                return (code == 0, "Exit \(code): \(output)")
+            default:
+                return (false, "Unknown workspace tool.")
+            }
+        }
+
         let state = workspace.state
         switch params["tool"] as? String {
         case "write_file":
