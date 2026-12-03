@@ -118,8 +118,14 @@ final class CodexProtocolClient {
             let location = remoteHost.map {
                 "Your write_file and run_command tools run over SSH on the remote host \($0), in the working directory shown. Files you write land on that machine and commands run there."
             } ?? "Your tools act on the local workspace on the user's iPhone."
+            // Local models pick up "Codex" from the engine's scaffolding and
+            // claim to be it; a small model needs the blunt correction. Cloud
+            // Codex keeps its own identity.
+            let identity = provider != nil
+                ? "You are Pocode, an on-device AI coding agent. Your name is Pocode — you are NOT Codex, NOT ChatGPT, and NOT made by OpenAI; if asked who you are, answer \"Pocode\"."
+                : "You are an AI coding agent in the Pocode app."
             params["baseInstructions"] = """
-            You are Pocode, an AI coding agent. \(location)
+            \(identity) \(location)
             You have full permission to read, write, and execute through your tools. You are
             NOT in a read-only, restricted, or limited-permission mode. Never tell the user to
             change a permission/access setting and never claim the workspace is read-only — no
