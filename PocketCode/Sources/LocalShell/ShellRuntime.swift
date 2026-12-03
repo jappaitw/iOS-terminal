@@ -155,6 +155,9 @@ final class ShellContext: @unchecked Sendable {
 struct ShellServices: Sendable {
     var columns: @Sendable () -> Int = { 80 }
     var openInEditor: @Sendable (String) -> Void = { _ in }
+    /// Render HTML in Pocode's in-app web view on the phone (works offline — no
+    /// Safari, no network). The AI agent calls this to show a page/game it built.
+    var showWebPreview: (@Sendable (_ title: String, _ html: String) -> Void)?
     var runPython: (@Sendable (ShellContext) async -> Int32)?
     var runCodex: (@Sendable (ShellContext) async -> Int32)?
     var runClaude: (@Sendable (ShellContext) async -> Int32)?

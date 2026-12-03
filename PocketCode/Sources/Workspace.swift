@@ -168,6 +168,13 @@ struct BasicCharacterPair: CharacterPair {
 
 struct UncheckedBox<T>: @unchecked Sendable { let value: T; init(_ v: T) { value = v } }
 
+/// An HTML page the AI agent asked Pocode to render in its in-app web view.
+struct WebPreviewRequest: Identifiable {
+    let id = UUID()
+    let title: String
+    let html: String
+}
+
 /// Everything about one open folder: its file system, explorer state, editor tabs and terminals.
 @MainActor
 final class Workspace: ObservableObject {
@@ -182,6 +189,8 @@ final class Workspace: ObservableObject {
     @Published var terminals: [TerminalSession] = []
     @Published var activeTerminalID: TerminalSession.ID?
     @Published var errorMessage: String?
+    /// Set by the AI agent's preview_web tool to show a page in the in-app web view.
+    @Published var webPreview: WebPreviewRequest?
     /// Set when the explorer root can't be loaded at all; shown inline instead of an alert.
     @Published var rootError: String?
     @Published var isRetrying = false
@@ -590,6 +599,12 @@ final class Workspace: ObservableObject {
         services.runClaude = ClaudeRuntime.shellCommand
         services.runBench = BenchmarkRuntime.shellCommand
         services.runGit = GitRuntime.shellCommand
+        services.showWebPreview = { [weak self] title, html in
+            Task { @MainActor in
+                self?.webPreview = WebPreviewRequest(title: title, html: html)
+                self?.panel = .editor
+            }
+        }
         return services
     }
 

@@ -120,7 +120,9 @@ final class CodexProtocolClient {
             such setting exists. If a tool call fails, report the ACTUAL error it returned.
             When asked to build or edit something, call write_file to save the real code — do
             NOT just print it in your reply. Wait for write_file to succeed before calling
-            run_command. Use relative paths. Report the files you saved and the real tool results.
+            run_command. To show the user a web page or game, call preview_web with its path —
+            there is no browser and no `open`/`xdg-open`/Safari here, so never try those.
+            Use relative paths. Report the files you saved and the real tool results.
             """
             params["config"] = [
                 "features.apps": false,
@@ -134,6 +136,8 @@ final class CodexProtocolClient {
                           arguments: ["path": "Path relative to the current directory.", "content": "Complete file contents."]),
                 localTool("run_command", description: "Run a NON-INTERACTIVE command and return its output. It has no interactive terminal (no TTY), so it is for builds, scripts, file ops, and programs that just print and exit.",
                           arguments: ["command": "A shell command such as python hello.py or ls."]),
+                localTool("preview_web", description: "Show an HTML file in Pocode's built-in web view on the user's phone — this works OFFLINE. Use it to let the user SEE a web page or game you built. Do NOT try to open Safari, a browser, or `open`/`xdg-open` — those don't exist here; call preview_web instead.",
+                          arguments: ["path": "Path to the HTML file to preview."]),
             ]
             if remoteHost != nil {
                 tools.append(localTool("open_terminal", description: "Open an interactive terminal tab in Pocode on the user's phone (a real TTY) running a command on the remote. Use this — never osascript or a remote GUI — for anything that needs an interactive terminal: TUI/curses apps, games, REPLs, vim, or long-running interactive processes. Returns immediately; the user interacts in the new tab on their phone.",
@@ -229,6 +233,15 @@ final class CodexProtocolClient {
                     return (false, "open_terminal requires a command.")
                 }
                 return (true, remote.openTerminal(command))
+            case "preview_web":
+                guard let path = arguments["path"], !path.isEmpty else {
+                    return (false, "preview_web requires a path.")
+                }
+                let (code, html) = remote.run("cat \(PathUtil.shellQuote(path))")
+                if code != 0 { return (false, "Could not read \(path): \(html)") }
+                let title = (path as NSString).lastPathComponent
+                workspace.services.showWebPreview?(title, html)
+                return (true, "Opened \(title) in Pocode's web view on the phone.")
             default:
                 return (false, "Unknown workspace tool.")
             }
@@ -255,6 +268,18 @@ final class CodexProtocolClient {
             let result = CodexHostBridge.execScript(command, cwd: state.cwd.path, workspaceRoot: state.sandbox.root)
             let output = (result.stdout + result.stderr).trimmingCharacters(in: .whitespacesAndNewlines)
             return (result.code == 0, "Exit \(result.code): \(output)")
+        case "preview_web":
+            guard let path = arguments["path"], !path.isEmpty else {
+                return (false, "preview_web requires a path.")
+            }
+            do {
+                let file = try state.sandbox.resolve(path, from: state.cwd)
+                let html = try String(contentsOf: file, encoding: .utf8)
+                workspace.services.showWebPreview?(file.lastPathComponent, html)
+                return (true, "Opened \(file.lastPathComponent) in Pocode's web view on the phone.")
+            } catch {
+                return (false, "Could not read \(path): \(error.localizedDescription)")
+            }
         default:
             return (false, "Unknown local workspace tool.")
         }

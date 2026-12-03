@@ -21,6 +21,9 @@ struct WorkspaceView: View {
         }
         .background(VS.editorBG)
         .sheet(isPresented: $workspace.showSettings) { SettingsView() }
+        .sheet(item: $workspace.webPreview) { req in
+            WebPreviewSheet(title: req.title, fileURL: nil, rootURL: nil, html: req.html)
+        }
         .task {
             if workspace.rootPath.isEmpty {
                 await workspace.bootstrap()
