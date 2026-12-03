@@ -238,6 +238,13 @@ enum CodexRuntime {
             if prompt == "/exit" || prompt == "exit" || prompt == "/quit" { break }
             if !wantLocal && prompt == "/logout" { client.logout(); out("Signed out.\r\n"); continue }
 
+            // A local llama server can die if the app was backgrounded mid-answer
+            // (iOS revokes Metal). pll allows restart after the thread exits, so
+            // revive it before the turn instead of letting the turn fail.
+            if local != nil, await LocalModelBackend.ensureRunning(out: out) == nil {
+                out("\u{1B}[31mLocal model could not be restarted.\u{1B}[0m\r\n")
+                continue
+            }
             ctx.interruptHandler = { client.interruptTurn(threadId: threadId) }
             // Both backends use Pocode's dynamicTools now, so every turn needs
             // the workspace context that executes write_file/run_command.

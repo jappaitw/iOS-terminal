@@ -21,10 +21,11 @@ enum LocalModelBackend {
         if let cached {
             // Don't trust the cache blindly: the server thread can die (e.g. the
             // app was backgrounded mid-inference and iOS revoked Metal access).
+            // pll_start allows a restart once the old thread has exited, so fall
+            // through to the normal boot path and bring it back automatically.
             if await isHealthyOnce() { return cached }
             lock.lock(); running = nil; lock.unlock()
-            out("\u{1B}[31mThe local model server has stopped (this can happen if the app was backgrounded mid-answer). Restart Pocode to use the local model again.\u{1B}[0m\r\n")
-            return nil
+            out("\u{1B}[33mLocal model stopped (likely backgrounded mid-answer) — restarting…\u{1B}[0m\r\n")
         }
 
         let (ggufPath, templateName) = await MainActor.run { () -> (String, String?) in
