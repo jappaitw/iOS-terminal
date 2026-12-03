@@ -227,6 +227,17 @@ struct StatusBar: View {
             .padding(.horizontal, 8)
             .frame(maxHeight: .infinity)
             .background(workspace.isRemote ? VS.statusBarRemote : Color.clear)
+            // Who's driving this tab: shown while an AI agent terminal is active,
+            // so the banner reads e.g. "Local  ✨ Codex" or "SSH: M1U  ✨ Claude".
+            if workspace.panel == .terminal, let backend = workspace.activeTerminal?.agentBackend {
+                HStack(spacing: 4) {
+                    Image(systemName: "sparkles")
+                    Text(backend == "pocode" ? "Local AI" : backend.capitalized)
+                }
+                .padding(.horizontal, 8)
+                .frame(maxHeight: .infinity)
+                .background(Color(hex: 0x5654D6))
+            }
             if let git = workspace.git {
                 Button { Task { await workspace.refreshAll() } } label: {
                     HStack(spacing: 3) {

@@ -37,6 +37,9 @@ final class TerminalSession: NSObject, ObservableObject, Identifiable, TerminalV
     /// Pocode to open an interactive tab (TUI/curses/REPL that run_command can't host).
     private var autoCommand: String?
     var isLocal: Bool { shell != nil }
+    /// Which AI backend this tab runs ("codex" / "claude" / "pocode"), nil for a
+    /// plain terminal — the status bar shows it so you always know who's driving.
+    var agentBackend: String? { startsAgent ? agentCommand : nil }
     /// Bumped on every start; a finishing task only updates state if it is still the current run.
     private var runID = 0
     /// Only the very first shell clears the screen after cd; restarts keep the scrollback visible.
