@@ -36,7 +36,11 @@ struct TerminalPanel: View {
             Text("TERMINAL").font(.system(size: 11, weight: .semibold)).foregroundStyle(VS.text)
                 .padding(.horizontal, 12)
                 .overlay(alignment: .bottom) { Rectangle().fill(VS.text).frame(height: 1).padding(.horizontal, 12).offset(y: 9) }
-            Spacer()
+                .layoutPriority(1)
+            Spacer(minLength: 4)
+            // The ONLY compressible element: with several tabs open the row would
+            // otherwise overflow and push the trailing buttons off-screen (the "…"
+            // became untappable). The chips scroll, so squeezing this is harmless.
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 2) {
                     ForEach(workspace.terminals) { s in
@@ -75,7 +79,10 @@ struct TerminalPanel: View {
             }
             .font(.system(size: 14))
             .frame(width: 34, height: 34)
+            .contentShape(Rectangle())
+            .layoutPriority(1)
             .disabled(!workspace.canOpenTerminal)
+            Spacer(minLength: 6).frame(maxWidth: 6)
         }
         .foregroundStyle(VS.text)
         .frame(height: 35)
