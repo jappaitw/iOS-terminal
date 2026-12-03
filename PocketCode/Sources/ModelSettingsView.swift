@@ -51,9 +51,9 @@ struct ModelSettingsView: View {
                     }
                 }
             } header: {
-                Text("Backend")
+                Text("Default backend")
             } footer: {
-                Text("Codex and Claude run as terminal commands (`codex`, `claude`); each user signs in with their own account or API key. Local models run fully offline.")
+                Text("The ✨ button starts an agent on this backend by default — hold ✨ to pick a different model for that tab, so several agents can run side by side. Each signs in with its own account or API key; local models run fully offline.")
             }
 
             Section("Local models") {

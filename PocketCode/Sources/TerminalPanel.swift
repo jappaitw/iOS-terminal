@@ -49,9 +49,25 @@ struct TerminalPanel: View {
             .frame(maxWidth: 220)
             Group {
                 Button { workspace.newTerminal() } label: { Image(systemName: "plus") }
-                // Starts an AI agent terminal. On a remote workspace the agent's tools
-                // run on the remote host (zero install there); locally it runs on-device.
-                Button { workspace.newTerminal(agent: true) } label: { Image(systemName: "sparkles") }
+                // AI agent tab. Tap = default backend from Settings; hold to pick the
+                // model for THIS tab — several agents on different models run in parallel.
+                Menu {
+                    Button { workspace.newTerminal(agent: true, backend: "codex") } label: {
+                        Label("Codex (GPT)", systemImage: "cloud")
+                    }
+                    Button { workspace.newTerminal(agent: true, backend: "claude") } label: {
+                        Label("Claude", systemImage: "cloud")
+                    }
+                    if ModelStore.shared.activeModelID != nil {
+                        Button { workspace.newTerminal(agent: true, backend: "pocode") } label: {
+                            Label("Local model (offline)", systemImage: "iphone")
+                        }
+                    }
+                } label: {
+                    Image(systemName: "sparkles")
+                } primaryAction: {
+                    workspace.newTerminal(agent: true)
+                }
                 if let s = workspace.activeTerminal {
                     Button { workspace.killTerminal(s) } label: { Image(systemName: "trash") }
                     TerminalMenu(session: s)
@@ -139,6 +155,8 @@ private struct TerminalMenu: View {
     let session: TerminalSession
     @ObservedObject private var settings = AppSettings.shared
     @State private var showLinks = false
+    @State private var renaming = false
+    @State private var newName = ""
 
     var body: some View {
         Menu {
@@ -147,6 +165,7 @@ private struct TerminalMenu: View {
             Button { session.terminalView.selectAll(nil) } label: { Label("Select All", systemImage: "selection.pin.in.out") }
             Button { session.clearScreen() } label: { Label("Clear", systemImage: "clear") }
             Button { showLinks = true } label: { Label("Open Link…", systemImage: "link") }
+            Button { newName = session.title; renaming = true } label: { Label("Rename Tab…", systemImage: "pencil") }
             Divider()
             ControlGroup {
                 Button { settings.clampTerminalFont(-1) } label: { Label("Smaller", systemImage: "textformat.size.smaller") }
@@ -156,6 +175,14 @@ private struct TerminalMenu: View {
         .accessibilityLabel("Terminal Actions")
         .sheet(isPresented: $showLinks) {
             LinksSheet(links: session.visibleLinks().reversed()) { link in session.openLink(link) }
+        }
+        .alert("Rename Tab", isPresented: $renaming) {
+            TextField("Name", text: $newName)
+            Button("Rename") {
+                let trimmed = newName.trimmingCharacters(in: .whitespaces)
+                if !trimmed.isEmpty { session.title = trimmed }
+            }
+            Button("Cancel", role: .cancel) {}
         }
     }
 }
@@ -259,8 +286,7 @@ private struct TerminalKeyRow: View {
             },
         ] + ["~", "|", "/", "-", "_", "$", "\"", "'"].map { s in RowKey.text(s) { send(s) } } + [
             arrow("arrow.left", "D"), arrow("arrow.down", "B"), arrow("arrow.up", "A"), arrow("arrow.right", "C"),
-            .icon("keyboard.chevron.compact.down", id: "hide keyboard") { _ = session.terminalView.resignFirstResponder() },
-        ])
+        ], trailing: .icon("keyboard.chevron.compact.down", id: "hide keyboard") { _ = session.terminalView.resignFirstResponder() })
         // SwiftTerm resets its ctrl latch after the next key; mirror that.
         .onReceive(NotificationCenter.default.publisher(for: .terminalViewControlModifierReset)) { _ in ctrlOn = false }
     }

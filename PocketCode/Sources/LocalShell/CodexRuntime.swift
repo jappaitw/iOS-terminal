@@ -157,12 +157,15 @@ enum CodexRuntime {
                 return ctx.fail("Select an installed model in Settings → Models before running pocode.", status: 1)
             }
         }
-        guard CodexHostBridge.beginSession(root: ctx.state.sandbox.root) else {
-            return ctx.fail("A pocode or codex session is already open. Resume its terminal or exit it before starting another.", status: 1)
-        }
+        CodexHostBridge.beginSession(root: ctx.state.sandbox.root)
         defer { CodexHostBridge.endSession() }
-        if let error = ensureStarted(codeMode: false) { return ctx.fail(error, status: 127) }
-        guard let client else { return ctx.fail("could not connect to the coding agent", status: 1) }
+        // Each session gets its OWN protocol connection, so several agent tabs
+        // can run turns concurrently without stealing each other's messages.
+        let (sessionClient, clientError) = managementClient()
+        guard let client = sessionClient else {
+            return ctx.fail(clientError ?? "could not connect to the coding agent", status: 127)
+        }
+        defer { client.close() }
 
         func out(_ s: String) { ctx.stdout.write(s) }
         let agentName = wantLocal ? "Local AI" : "Codex"

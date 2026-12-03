@@ -30,32 +30,45 @@ struct RowKey: Identifiable {
 /// over content or the home indicator and looks the same everywhere.
 struct KeyRow: View {
     let keys: [RowKey]
+    /// Pinned at the far right, outside the scroll area — the dismiss-keyboard
+    /// key lives here so it is always reachable without scrolling.
+    var trailing: RowKey?
     static let height: CGFloat = 42
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(keys) { key in
-                    Button(action: key.action) {
-                        Group {
-                            if let t = key.title { Text(t).font(.system(size: 14, weight: .medium, design: .monospaced)) }
-                            else if let i = key.image { Image(systemName: i).font(.system(size: 14)) }
-                        }
-                        .foregroundStyle(Color(hex: 0xE0E0E0))
-                        .frame(minWidth: 18)
-                        .padding(.horizontal, 11).padding(.vertical, 6)
-                        // Fixed dark pill: the key row belongs to the terminal, which
-                        // stays dark in light mode — an adaptive color here would turn
-                        // the pills light and make the fixed-light glyphs invisible.
-                        .background(key.highlighted ? Color(hex: 0x0E639C) : Color(hex: 0x3C3C3C), in: RoundedRectangle(cornerRadius: 6))
-                    }
-                    .accessibilityLabel(key.title ?? key.id)
+        HStack(spacing: 0) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(keys) { key in pill(key) }
                 }
+                .padding(.horizontal, 8)
             }
-            .padding(.horizontal, 8)
+            if let trailing {
+                pill(trailing)
+                    .padding(.trailing, 8)
+                    .background(Color(hex: 0x252526))
+                    .overlay(alignment: .leading) { Rectangle().fill(Color(hex: 0x444444)).frame(width: 1) }
+            }
         }
         .frame(height: Self.height)
         .background(Color(hex: 0x252526))
         .overlay(alignment: .top) { Rectangle().fill(Color(hex: 0x444444)).frame(height: 1) }
+    }
+
+    private func pill(_ key: RowKey) -> some View {
+        Button(action: key.action) {
+            Group {
+                if let t = key.title { Text(t).font(.system(size: 14, weight: .medium, design: .monospaced)) }
+                else if let i = key.image { Image(systemName: i).font(.system(size: 14)) }
+            }
+            .foregroundStyle(Color(hex: 0xE0E0E0))
+            .frame(minWidth: 18)
+            .padding(.horizontal, 11).padding(.vertical, 6)
+            // Fixed dark pill: the key row belongs to the terminal, which
+            // stays dark in light mode — an adaptive color here would turn
+            // the pills light and make the fixed-light glyphs invisible.
+            .background(key.highlighted ? Color(hex: 0x0E639C) : Color(hex: 0x3C3C3C), in: RoundedRectangle(cornerRadius: 6))
+        }
+        .accessibilityLabel(key.title ?? key.id)
     }
 }

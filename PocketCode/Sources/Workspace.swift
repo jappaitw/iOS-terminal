@@ -548,12 +548,13 @@ final class Workspace: ObservableObject {
     /// rooted at the workspace folder.
     var canOpenTerminal: Bool { isRemote || !rootPath.isEmpty }
 
-    func newTerminal(at directory: String? = nil, agent: Bool = false) {
+    /// `backend` picks this tab's agent explicitly ("codex" / "claude" / "pocode");
+    /// nil falls back to the default from Settings. Tabs bind their backend at
+    /// launch, so several agents on different models can run side by side.
+    func newTerminal(at directory: String? = nil, agent: Bool = false, backend: String? = nil) {
         terminalCounter += 1
         let dir = directory ?? (rootPath.isEmpty ? nil : rootPath)
-        // The AI agent launches with the backend the user selected: a chosen on-device
-        // model runs `pocode` (offline); otherwise the chosen cloud agent (`codex` or `claude`).
-        let agentCmd = ModelStore.shared.activeModelID != nil ? "pocode" : ModelStore.shared.cloudBackend
+        let agentCmd = backend ?? (ModelStore.shared.activeModelID != nil ? "pocode" : ModelStore.shared.cloudBackend)
         let session: TerminalSession
         if let connection {
             if agent {

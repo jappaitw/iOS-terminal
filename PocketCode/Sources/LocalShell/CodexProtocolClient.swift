@@ -13,8 +13,14 @@ final class CodexProtocolClient {
     private var loginCompleted: Bool?
 
     init(socketPath: String) { self.socketPath = socketPath }
+    deinit { close() }
 
     var isLoggedIn: Bool { authMode != nil }
+
+    /// Closes this connection (per-session clients call it when their tab exits).
+    func close() {
+        if fd >= 0 { Darwin.close(fd); fd = -1 }
+    }
 
     // MARK: connection
 
@@ -35,10 +41,10 @@ final class CodexProtocolClient {
                 let upgrade = "GET / HTTP/1.1\r\nHost: codex\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: \(key)\r\n\r\n"
                 _ = upgrade.withCString { write(fd, $0, strlen($0)) }
                 if let head = readUntil(marker: Array("\r\n\r\n".utf8)), head.contains("101") { return true }
-                close(fd); fd = -1
+                Darwin.close(fd); fd = -1
                 return false
             }
-            close(fd); fd = -1
+            Darwin.close(fd); fd = -1
             usleep(250_000)
         }
         return false

@@ -9,17 +9,20 @@ import UIKit
 enum CodexHostBridge {
     private static let lock = NSLock()
     private static var workspaceRoot: URL?
+    private static var sessions = 0
     private static var installed = false
 
-    /// The native exec callback and protocol connection are shared by interactive Codex sessions.
-    static func beginSession(root: URL) -> Bool {
+    /// Registers an agent session. Several can run concurrently (each tab has its
+    /// own protocol connection); the stored root only feeds the legacy exec
+    /// callback, which the dynamicTools path doesn't use.
+    static func beginSession(root: URL) {
         lock.lock()
-        guard workspaceRoot == nil else { lock.unlock(); return false }
+        sessions += 1
         workspaceRoot = root
         let needsRegister = !installed
         installed = true
         lock.unlock()
-        guard needsRegister else { return true }
+        guard needsRegister else { return }
 
         pc_set_exec_handler({ requestPtr in
             guard let requestPtr else { return nil }
@@ -27,12 +30,12 @@ enum CodexHostBridge {
             let response = CodexHostBridge.run(requestJSON: request)
             return strdup(response)
         }, { response in free(response) })
-        return true
     }
 
     static func endSession() {
         lock.lock()
-        workspaceRoot = nil
+        sessions = max(0, sessions - 1)
+        if sessions == 0 { workspaceRoot = nil }
         lock.unlock()
     }
 

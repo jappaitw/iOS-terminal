@@ -275,8 +275,7 @@ private struct EditorKeyRow: View {
             .icon("arrow.uturn.forward", id: "redo") { tv.undoManager?.redo() },
             .icon("magnifyingglass", id: "find") { tv.findInteraction?.presentFindNavigator(showingReplace: true) },
             .icon("square.and.arrow.down", id: "save", onSave),
-            .icon("keyboard.chevron.compact.down", id: "hide keyboard") { _ = tv.resignFirstResponder() },
-        ])
+        ], trailing: .icon("keyboard.chevron.compact.down", id: "hide keyboard") { _ = tv.resignFirstResponder() })
     }
 
     private func move(_ tv: TextView, _ delta: Int) {

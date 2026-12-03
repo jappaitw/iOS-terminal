@@ -75,7 +75,8 @@ final class TerminalSession: NSObject, ObservableObject, Identifiable, TerminalV
          agent: Bool = false, agentCommand: String = "pocode") {
         self.client = nil
         self.initialDirectory = initialDirectory
-        self.title = agent ? "Pocode \(index)" : "local \(index)"
+        // Agent tabs are named after their backend so parallel agents are tellable apart.
+        self.title = agent ? "\(agentCommand.capitalized) \(index)" : "local \(index)"
         self.terminalView = PocketTerminalView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
         super.init()
         startsAgent = agent
