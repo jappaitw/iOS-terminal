@@ -10,6 +10,12 @@ enum BackgroundGrace {
 
     static func begin() {
         guard task == .invalid else { return }
+        // With a local model loaded, staying alive in the background is HARMFUL:
+        // llama keeps computing, iOS revokes Metal access for backgrounded apps,
+        // and the server thread dies — leaving every later local turn spinning on
+        // "Reconnecting". Local sessions don't need network anyway, so freeze
+        // immediately (the pre-grace behavior) and keep the grace for SSH/cloud.
+        guard !LocalModelBackend.isRunning else { return }
         task = UIApplication.shared.beginBackgroundTask(withName: "pocode.keepalive") {
             end() // expiration: give the slot back before iOS force-kills it
         }

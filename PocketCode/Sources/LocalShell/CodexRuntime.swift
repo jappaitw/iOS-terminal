@@ -136,6 +136,13 @@ enum CodexRuntime {
         } else if !text.contains("code_mode_host"), let range = text.range(of: "[features]") {
             text.insert(contentsOf: "\ncode_mode_host = true", at: range.upperBound)
         }
+        // Never loop "Reconnecting… waiting for network" forever: with bounded
+        // retries a dead endpoint (e.g. a crashed local llama server) fails the
+        // turn with a visible error instead of spinning indefinitely. (After the
+        // blocks above, [features] is guaranteed to exist.)
+        if !text.contains("unbounded_connection_retries"), let range = text.range(of: "[features]") {
+            text.insert(contentsOf: "\nunbounded_connection_retries = false", at: range.upperBound)
+        }
         try? text.write(to: config, atomically: true, encoding: .utf8)
     }
 

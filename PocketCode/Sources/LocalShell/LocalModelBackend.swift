@@ -16,8 +16,16 @@ enum LocalModelBackend {
         guard let activeID else { return nil }
 
         lock.lock()
-        if let running { lock.unlock(); return running }
+        let cached = running
         lock.unlock()
+        if let cached {
+            // Don't trust the cache blindly: the server thread can die (e.g. the
+            // app was backgrounded mid-inference and iOS revoked Metal access).
+            if await isHealthyOnce() { return cached }
+            lock.lock(); running = nil; lock.unlock()
+            out("\u{1B}[31mThe local model server has stopped (this can happen if the app was backgrounded mid-answer). Restart Pocode to use the local model again.\u{1B}[0m\r\n")
+            return nil
+        }
 
         let (ggufPath, templateName) = await MainActor.run { () -> (String, String?) in
             let store = ModelStore.shared
@@ -88,15 +96,28 @@ enum LocalModelBackend {
     }
 
     private static func waitHealthy() async -> Bool {
-        let url = URL(string: "http://127.0.0.1:\(port)/health")!
         for _ in 0..<180 {
-            if let (data, resp) = try? await URLSession.shared.data(from: url),
-               (resp as? HTTPURLResponse)?.statusCode == 200,
-               String(decoding: data, as: UTF8.self).contains("ok") {
-                return true
-            }
+            if await isHealthyOnce() { return true }
             try? await Task.sleep(nanoseconds: 1_000_000_000)
         }
         return false
+    }
+
+    /// One quick probe (no retries) — used to verify a cached server is still alive.
+    private static func isHealthyOnce() async -> Bool {
+        let url = URL(string: "http://127.0.0.1:\(port)/health")!
+        var req = URLRequest(url: url); req.timeoutInterval = 2
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              (resp as? HTTPURLResponse)?.statusCode == 200 else { return false }
+        return String(decoding: data, as: UTF8.self).contains("ok")
+    }
+
+    /// Whether a local model server was started this app run (BackgroundGrace
+    /// checks this: keeping the process running in the background while llama
+    /// is mid-inference lets iOS's Metal revocation kill the server thread, so
+    /// local-model sessions suspend immediately instead).
+    static var isRunning: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return running != nil
     }
 }
