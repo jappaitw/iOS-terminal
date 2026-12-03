@@ -129,12 +129,17 @@ final class CodexProtocolClient {
                 "features.shell_tool": false,
                 "web_search": "disabled",
             ] as [String: Any]
-            params["dynamicTools"] = [
+            var tools = [
                 localTool("write_file", description: "Create or update a workspace file with UTF-8 text.",
                           arguments: ["path": "Path relative to the current directory.", "content": "Complete file contents."]),
-                localTool("run_command", description: "Execute a command in the workspace and return its output.",
+                localTool("run_command", description: "Run a NON-INTERACTIVE command and return its output. It has no interactive terminal (no TTY), so it is for builds, scripts, file ops, and programs that just print and exit.",
                           arguments: ["command": "A shell command such as python hello.py or ls."]),
             ]
+            if remoteHost != nil {
+                tools.append(localTool("open_terminal", description: "Open an interactive terminal tab in Pocode on the user's phone (a real TTY) running a command on the remote. Use this — never osascript or a remote GUI — for anything that needs an interactive terminal: TUI/curses apps, games, REPLs, vim, or long-running interactive processes. Returns immediately; the user interacts in the new tab on their phone.",
+                                       arguments: ["command": "The command to run interactively, e.g. python3 game.py."]))
+            }
+            params["dynamicTools"] = tools
         }
         guard let r = sendAndAwait(method: "thread/start", params: params) else { return nil }
         if let thread = r["thread"] as? [String: Any], let id = thread["id"] as? String { return id }
@@ -219,6 +224,11 @@ final class CodexProtocolClient {
                 }
                 let (code, output) = remote.run(command)
                 return (code == 0, "Exit \(code): \(output)")
+            case "open_terminal":
+                guard let command = arguments["command"], !command.isEmpty else {
+                    return (false, "open_terminal requires a command.")
+                }
+                return (true, remote.openTerminal(command))
             default:
                 return (false, "Unknown workspace tool.")
             }

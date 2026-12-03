@@ -178,6 +178,9 @@ struct RemoteBridge: Sendable {
     let writeFile: @Sendable (String, String) -> (Bool, String)
     /// command → (exitCode, combined stdout+stderr). Blocks; call OFF the main thread.
     let run: @Sendable (String) -> (Int32, String)
+    /// command → message. Opens a new interactive Pocode terminal tab (real TTY) on
+    /// the remote running `command` — for TUI/curses/REPL programs run_command can't host.
+    let openTerminal: @Sendable (String) -> String
 }
 
 private final class ResultBox<T>: @unchecked Sendable { var value: T? }

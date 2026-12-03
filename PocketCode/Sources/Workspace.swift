@@ -550,7 +550,7 @@ final class Workspace: ObservableObject {
                 // so the remote needs nothing installed. The local shell sits in a
                 // throwaway scratch dir it won't really use.
                 var services = localShellServices()
-                services.remote = Self.makeRemoteBridge(connection: connection, cwd: dir ?? rootPath)
+                services.remote = makeRemoteBridge(connection: connection, cwd: dir ?? rootPath)
                 let scratch = FileManager.default.temporaryDirectory
                     .appendingPathComponent("pocode-remote-\(terminalCounter)", isDirectory: true)
                 try? FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
@@ -593,7 +593,7 @@ final class Workspace: ObservableObject {
     /// Bridge that runs the AI agent's file/exec tools on `connection`'s host.
     /// write_file prefers SFTP and falls back to base64-over-SSH (so a NAS with
     /// SFTP disabled still works); run_command runs in the remote cwd.
-    private static func makeRemoteBridge(connection: SSHConnection, cwd: String) -> RemoteBridge {
+    private func makeRemoteBridge(connection: SSHConnection, cwd: String) -> RemoteBridge {
         RemoteBridge(
             host: connection.host.hostname,
             cwd: cwd,
@@ -626,8 +626,29 @@ final class Workspace: ObservableObject {
                     remoteBridgeLog("run_command exit=\(code) out=\(out.prefix(200))")
                     return (code, out)
                 }
+            },
+            openTerminal: { [weak self] command in
+                blockingMainActor {
+                    guard let self else { return "Pocode is no longer open." }
+                    self.openInteractiveRemoteTerminal(command: command, cwd: cwd)
+                    remoteBridgeLog("open_terminal: \(command)")
+                    return "Opened an interactive terminal tab running: \(command). The user interacts with it there."
+                }
             }
         )
+    }
+
+    /// Opens a new raw SSH terminal tab that auto-runs `command` in `cwd` — the agent
+    /// uses this for interactive programs (TUI/curses/REPL) it can't host via run_command.
+    func openInteractiveRemoteTerminal(command: String, cwd: String) {
+        guard let connection else { return }
+        terminalCounter += 1
+        let session = TerminalSession(client: connection.client, index: terminalCounter,
+                                      initialDirectory: cwd, autoCommand: command)
+        terminals.append(session)
+        activeTerminalID = session.id
+        panel = .terminal
+        terminalVisible = true
     }
 
     func killTerminal(_ session: TerminalSession) {

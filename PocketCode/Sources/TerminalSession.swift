@@ -33,6 +33,9 @@ final class TerminalSession: NSObject, ObservableObject, Identifiable, TerminalV
     private var startsAgent = false
     /// The agent command auto-run when `startsAgent` (local → "pocode", remote attach → "codex").
     private var agentCommand = "pocode"
+    /// A command auto-run once an SSH terminal is ready — used when the AI agent asks
+    /// Pocode to open an interactive tab (TUI/curses/REPL that run_command can't host).
+    private var autoCommand: String?
     var isLocal: Bool { shell != nil }
     /// Bumped on every start; a finishing task only updates state if it is still the current run.
     private var runID = 0
@@ -56,9 +59,10 @@ final class TerminalSession: NSObject, ObservableObject, Identifiable, TerminalV
     private var settingsSub: AnyCancellable?
     private var size = (cols: 80, rows: 24)
 
-    init(client: SSHClient, index: Int, initialDirectory: String?) {
+    init(client: SSHClient, index: Int, initialDirectory: String?, autoCommand: String? = nil) {
         self.client = client
         self.initialDirectory = initialDirectory
+        self.autoCommand = autoCommand
         self.title = "bash \(index)"
         self.terminalView = PocketTerminalView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
         super.init()
@@ -143,6 +147,11 @@ final class TerminalSession: NSObject, ObservableObject, Identifiable, TerminalV
                         continuation.yield(Array("cd \(PathUtil.shellQuote(dir))\(clear ? " && clear" : "")\n".utf8))
                     }
                     try await outbound.changeSize(cols: self.size.cols, rows: self.size.rows, pixelWidth: 0, pixelHeight: 0)
+                    // The AI agent opened this tab to run an interactive program; launch it
+                    // once the PTY is sized so TUIs/curses see the right dimensions.
+                    if let cmd = self.autoCommand {
+                        continuation.yield(Array("\(cmd)\n".utf8))
+                    }
                     // Writer pump: consumes the ordered stream off the main actor.
                     // AsyncStream iteration ends on cancellation or finish().
                     async let pump: Void = {
