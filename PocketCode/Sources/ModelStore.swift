@@ -32,6 +32,14 @@ final class ModelStore: ObservableObject {
 
     /// Curated list. Prefer Instruct/clean-licence; coder builds are completion-only.
     let catalog: [CatalogModel] = [
+        // Qwen3's GGUF ships a complete chat template (incl. tool-call markup),
+        // so "qwen3" resolves to no bundled resource and llama uses the built-in
+        // one — exactly what we want. 2507-Instruct is the NON-thinking variant
+        // (the Thinking build loops in <think> forever on agent turns).
+        CatalogModel(id: "Qwen3-4B-Instruct-2507.Q4_K_M", name: "Qwen3 4B Instruct",
+                     sizeBytes: 2_500_000_000,
+                     url: URL(string: "https://huggingface.co/mradermacher/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507.Q4_K_M.gguf")!,
+                     template: "qwen3", note: "Strongest local option · tight on 8GB (q8 KV)", minRAMGB: 8),
         CatalogModel(id: "qwen2.5-3b-instruct-q4_k_m", name: "Qwen2.5 3B Instruct",
                      sizeBytes: 2_100_000_000,
                      url: URL(string: "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf")!,

@@ -26,6 +26,8 @@
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>PocketCode connects to SSH hosts on your local network.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Scripts you run in Pocode can organize your photo library when you allow it.</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>UILaunchScreen</key>
