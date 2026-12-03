@@ -39,8 +39,13 @@ enum ClaudeRuntime {
         guard let apiKey = key else { return 1 }
 
         let model = ClaudeCredentials.model ?? defaultModel
-        let cwd = ctx.state.cwd.path
-        out("\r\nModel \u{1B}[2m\(model)\u{1B}[0m · ask Claude to build or change something in \u{1B}[2m\(ctx.state.sandbox.display(ctx.state.cwd))\u{1B}[0m.\r\n")
+        let remote = ctx.services.remote
+        let cwd = remote?.cwd ?? ctx.state.cwd.path
+        if let remote {
+            out("\r\nModel \u{1B}[2m\(model)\u{1B}[0m · \u{1B}[32mattached to \(remote.host)\u{1B}[0m — commands run on the remote at \u{1B}[2m\(remote.cwd)\u{1B}[0m.\r\n")
+        } else {
+            out("\r\nModel \u{1B}[2m\(model)\u{1B}[0m · ask Claude to build or change something in \u{1B}[2m\(ctx.state.sandbox.display(ctx.state.cwd))\u{1B}[0m.\r\n")
+        }
         out("\u{1B}[2m/reset clears context · /exit leaves\u{1B}[0m\r\n")
 
         var messages: [[String: Any]] = []
@@ -57,7 +62,7 @@ enum ClaudeRuntime {
             cancelled.clear()
             ctx.interruptHandler = { cancelled.set() }
             await runTurn(apiKey: apiKey, model: model, cwd: cwd, workspaceRoot: ctx.state.sandbox.root,
-                          messages: &messages, out: out, cancelled: cancelled)
+                          remote: remote, messages: &messages, out: out, cancelled: cancelled)
             ctx.interruptHandler = nil
         }
         out("\r\nLeaving Claude.\r\n")
@@ -67,6 +72,7 @@ enum ClaudeRuntime {
     /// One user turn: call the API, run any tool_use it emits, loop until the
     /// model stops asking for tools (stop_reason != "tool_use").
     private static func runTurn(apiKey: String, model: String, cwd: String, workspaceRoot: URL,
+                                remote: RemoteBridge?,
                                 messages: inout [[String: Any]], out: (String) -> Void,
                                 cancelled: InterruptFlag) async {
         let tools: [[String: Any]] = [[
@@ -79,10 +85,12 @@ enum ClaudeRuntime {
                 "required": ["command"],
             ],
         ]]
-        let system = "You are Claude, a coding agent running on an iPhone inside the Pocode app. "
-            + "You work in a sandboxed workspace rooted at \(cwd). Use the bash tool to inspect and modify files "
-            + "and to run code; write files with heredocs or python3. Prefer small, verifiable steps and keep your "
-            + "spoken replies concise — say what you changed, not long explanations."
+        let location = remote.map {
+            "Your bash tool runs over SSH on the remote host \($0.host), in \(cwd); files and commands act on that machine. You have full permission there — never claim read-only or ask the user to change an access setting."
+        } ?? "You work in a sandboxed workspace rooted at \(cwd) on the user's iPhone."
+        let system = "You are Claude, a coding agent running inside the Pocode app. \(location) "
+            + "Use the bash tool to inspect and modify files (heredocs and python3 are available) and to run code. "
+            + "Prefer small, verifiable steps and keep your spoken replies concise — say what you changed."
 
         while true {
             if cancelled.isSet { out("\r\n\u{1B}[33m⏸ interrupted\u{1B}[0m\r\n"); return }
@@ -109,15 +117,22 @@ enum ClaudeRuntime {
                 let id = tu["id"] as? String ?? ""
                 let command = (tu["input"] as? [String: Any])?["command"] as? String ?? ""
                 out("\r\n\u{1B}[2m$ \(crlf(command))\u{1B}[0m\r\n")
-                let r = CodexHostBridge.execScript(command, cwd: cwd, workspaceRoot: workspaceRoot)
-                var combined = r.stdout
-                if !r.stderr.isEmpty { combined += (combined.isEmpty ? "" : "\n") + r.stderr }
-                if combined.isEmpty { combined = "(exit \(r.code))" }
+                let code: Int32
+                var combined: String
+                if let remote {
+                    (code, combined) = remote.run(command)
+                } else {
+                    let r = CodexHostBridge.execScript(command, cwd: cwd, workspaceRoot: workspaceRoot)
+                    code = r.code
+                    combined = r.stdout
+                    if !r.stderr.isEmpty { combined += (combined.isEmpty ? "" : "\n") + r.stderr }
+                }
+                if combined.isEmpty { combined = "(exit \(code))" }
                 let preview = combined.count > 2000 ? String(combined.prefix(2000)) + "\n…(truncated)" : combined
                 out(crlf(preview)); out("\r\n")
                 results.append([
                     "type": "tool_result", "tool_use_id": id,
-                    "content": combined, "is_error": r.code != 0,
+                    "content": combined, "is_error": code != 0,
                 ])
             }
             messages.append(["role": "user", "content": results])

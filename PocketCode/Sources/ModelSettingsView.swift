@@ -24,25 +24,30 @@ struct ModelSettingsView: View {
                             .font(.caption2).foregroundStyle(VS.textDim)
                     }
                     Spacer()
-                    if store.activeModelID == nil {
+                    if store.activeModelID == nil && store.cloudBackend == "codex" {
                         Text("Active").font(.caption).foregroundStyle(VS.accent)
                     } else {
-                        Button("Use") { store.activeModelID = nil }
+                        Button("Use") { store.activeModelID = nil; store.cloudBackend = "codex" }
                     }
                 }
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Claude (Anthropic API key)")
-                        Text(hasClaudeKey ? "Key saved · run `claude` in the terminal"
-                                          : "Online · run `claude` in the terminal to add your key")
+                        Text(hasClaudeKey ? "Key saved · adds your key on first run"
+                                          : "Online · adds your key on first run")
                             .font(.caption2).foregroundStyle(VS.textDim)
                     }
                     Spacer()
-                    if hasClaudeKey {
-                        Button("Clear key", role: .destructive) {
-                            ClaudeCredentials.apiKey = nil
-                            hasClaudeKey = false
-                        }.font(.caption)
+                    if store.activeModelID == nil && store.cloudBackend == "claude" {
+                        Text("Active").font(.caption).foregroundStyle(VS.accent)
+                        if hasClaudeKey {
+                            Button("Clear key", role: .destructive) {
+                                ClaudeCredentials.apiKey = nil
+                                hasClaudeKey = false
+                            }.font(.caption)
+                        }
+                    } else {
+                        Button("Use") { store.activeModelID = nil; store.cloudBackend = "claude" }
                     }
                 }
             } header: {

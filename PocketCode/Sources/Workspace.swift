@@ -542,6 +542,9 @@ final class Workspace: ObservableObject {
     func newTerminal(at directory: String? = nil, agent: Bool = false) {
         terminalCounter += 1
         let dir = directory ?? (rootPath.isEmpty ? nil : rootPath)
+        // The AI agent launches with the backend the user selected: a chosen on-device
+        // model runs `pocode` (offline); otherwise the chosen cloud agent (`codex` or `claude`).
+        let agentCmd = ModelStore.shared.activeModelID != nil ? "pocode" : ModelStore.shared.cloudBackend
         let session: TerminalSession
         if let connection {
             if agent {
@@ -556,7 +559,7 @@ final class Workspace: ObservableObject {
                 try? FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
                 session = TerminalSession(localRoot: scratch, index: terminalCounter,
                                           initialDirectory: nil, services: services,
-                                          agent: true, agentCommand: "codex")
+                                          agent: true, agentCommand: agentCmd)
             } else {
                 session = TerminalSession(client: connection.client, index: terminalCounter, initialDirectory: dir)
             }
@@ -565,7 +568,7 @@ final class Workspace: ObservableObject {
             let root = URL(fileURLWithPath: rootPath)
             session = TerminalSession(localRoot: root, index: terminalCounter,
                                       initialDirectory: dir, services: localShellServices(),
-                                      agent: agent)
+                                      agent: agent, agentCommand: agentCmd)
         }
         terminals.append(session)
         activeTerminalID = session.id

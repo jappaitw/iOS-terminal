@@ -23,6 +23,11 @@ final class ModelStore: ObservableObject {
     @Published var activeModelID: String? {
         didSet { UserDefaults.standard.set(activeModelID, forKey: "model.activeLocal") }
     }
+    /// Which cloud agent runs when no local model is active: "codex" or "claude".
+    /// Drives the agent command the ✨ button launches and its prompt.
+    @Published var cloudBackend: String = "codex" {
+        didSet { UserDefaults.standard.set(cloudBackend, forKey: "model.cloudBackend") }
+    }
     @Published private(set) var downloading: [String: Double] = [:] // id → progress 0…1
 
     /// Curated list. Prefer Instruct/clean-licence; coder builds are completion-only.
@@ -50,6 +55,7 @@ final class ModelStore: ObservableObject {
 
     private init() {
         activeModelID = UserDefaults.standard.string(forKey: "model.activeLocal")
+        cloudBackend = UserDefaults.standard.string(forKey: "model.cloudBackend") ?? "codex"
         refreshInstalled()
     }
 
