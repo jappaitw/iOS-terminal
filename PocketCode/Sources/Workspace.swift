@@ -599,6 +599,7 @@ final class Workspace: ObservableObject {
         services.runClaude = ClaudeRuntime.shellCommand
         services.runBench = BenchmarkRuntime.shellCommand
         services.runGit = GitRuntime.shellCommand
+        services.runWasm = WasmRuntime.shellCommand
         services.showWebPreview = { [weak self] title, html in
             Task { @MainActor in
                 self?.webPreview = WebPreviewRequest(title: title, html: html)

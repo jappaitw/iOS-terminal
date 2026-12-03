@@ -163,6 +163,7 @@ struct ShellServices: Sendable {
     var runClaude: (@Sendable (ShellContext) async -> Int32)?
     var runBench: (@Sendable (ShellContext) async -> Int32)?
     var runGit: (@Sendable (ShellContext) async -> Int32)?
+    var runWasm: (@Sendable (ShellContext) async -> Int32)?
     /// When set, the AI agent (codex/pocode) routes its file/exec tools to a
     /// remote SSH host instead of the on-device sandbox — so the agent's brain
     /// stays in the app but its hands reach a machine that has nothing installed.
@@ -373,6 +374,9 @@ enum ShellExecutor {
             } else if args[0] == "git" {
                 if let git = services.runGit { status = await git(ctx) }
                 else { status = ctx.fail("git isn't included in this build", status: 127) }
+            } else if args[0] == "wasm" {
+                if let wasm = services.runWasm { status = await wasm(ctx) }
+                else { status = ctx.fail("the wasm runtime isn't included in this build", status: 127) }
             } else {
                 stderr.line("pocketcode: \(args[0]): command not found (type `help` for the list)")
                 status = 127
