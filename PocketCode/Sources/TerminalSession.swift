@@ -365,16 +365,23 @@ final class PocketTerminalView: SwiftTerm.TerminalView {
         }
     }()
 
-    /// SwiftTerm's UITextInput extension returns the WHOLE view for
-    /// caretRect/firstRect, so iOS floats the input-language / dictation HUD in
-    /// the middle of the terminal. Same objc-runtime trick as hasText above:
-    /// answer with a small rect at the bottom-left (just above the keyboard,
-    /// where typing actually happens) so the HUD anchors there instead.
+    /// iOS anchors the input-language / dictation pill to the UITextInput's
+    /// textInputView + caretRect. Moving the caret rect proved unreliable (the
+    /// pill has its own placement quirks), so hide the pill entirely: answer
+    /// `textInputView` with an invisible 1pt anchor parked far off-screen and
+    /// report the caret inside it — the HUD follows the anchor out of view.
+    /// Same objc-runtime shim as hasText (the originals live in an extension).
+    private let hudAnchor: UIView = {
+        let v = UIView(frame: CGRect(x: -4000, y: -4000, width: 1, height: 1))
+        v.isUserInteractionEnabled = false
+        v.alpha = 0
+        return v
+    }()
+
     private static let installCaretRect: Void = {
         let rectType = "{CGRect={CGPoint=dd}{CGSize=dd}}@:@"
-        let caret: @convention(block) (AnyObject, AnyObject?) -> CGRect = { me, _ in
-            guard let view = me as? UIView else { return .zero }
-            return CGRect(x: 12, y: max(0, view.bounds.height - 26), width: 2, height: 22)
+        let caret: @convention(block) (AnyObject, AnyObject?) -> CGRect = { _, _ in
+            CGRect(x: 0, y: 0, width: 1, height: 1) // in hudAnchor's coordinates
         }
         for name in ["caretRectForPosition:", "firstRectForRange:"] {
             let sel = NSSelectorFromString(name)
@@ -383,16 +390,26 @@ final class PocketTerminalView: SwiftTerm.TerminalView {
                 if let m = class_getInstanceMethod(PocketTerminalView.self, sel) { method_setImplementation(m, imp) }
             }
         }
+        let anchor: @convention(block) (AnyObject) -> UIView? = { me in
+            (me as? PocketTerminalView)?.hudAnchor
+        }
+        let sel = NSSelectorFromString("textInputView")
+        let imp = imp_implementationWithBlock(anchor)
+        if !class_addMethod(PocketTerminalView.self, sel, imp, "@@:") {
+            if let m = class_getInstanceMethod(PocketTerminalView.self, sel) { method_setImplementation(m, imp) }
+        }
     }()
 
     override init(frame: CGRect) {
         _ = Self.installHasText; _ = Self.installCaretRect
         super.init(frame: frame)
+        addSubview(hudAnchor)
     }
 
     required init?(coder: NSCoder) {
         _ = Self.installHasText; _ = Self.installCaretRect
         super.init(coder: coder)
+        addSubview(hudAnchor)
     }
 }
 
