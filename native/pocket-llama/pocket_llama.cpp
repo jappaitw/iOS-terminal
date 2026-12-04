@@ -32,6 +32,11 @@ extern "C" int pll_start(const char *model_path, int port, int context_size, con
             // Flash attention speeds up attention and is the prerequisite for a
             // quantized KV cache.
             "--flash-attn", "on",
+            // Offload every layer to the Metal GPU. llama-server defaults to
+            // CPU-only without -ngl — we were linking ggml-metal and never
+            // using it (slower AND hotter: CPU inference is the heat source).
+            // Apple unified memory means "all layers" costs no extra copies.
+            "-ngl", "999",
         };
         // KV cache precision is a speed/memory trade the caller picks by device
         // RAM and model size: f16 is faster to decode; q8_0 is ~half the memory

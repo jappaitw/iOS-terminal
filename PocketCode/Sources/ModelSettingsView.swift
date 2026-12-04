@@ -62,6 +62,30 @@ struct ModelSettingsView: View {
                 ForEach(store.catalog) { model in
                     row(for: model)
                 }
+                // Any .gguf that reached Documents/models outside the catalog —
+                // added by URL above, or dropped in via the Files app — is just
+                // as runnable (unknown models use the GGUF's built-in template).
+                let imported = store.installed.subtracting(store.catalog.map(\.id)).sorted()
+                ForEach(imported, id: \.self) { id in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(id).lineLimit(1)
+                            Text("Imported · tool-calling unverified")
+                                .font(.caption2).foregroundStyle(VS.textDim)
+                        }
+                        Spacer()
+                        if store.activeModelID == id {
+                            Text("Active").font(.caption).foregroundStyle(VS.accent)
+                        } else {
+                            Button("Use") { store.activeModelID = id }
+                        }
+                        Button(role: .destructive) {
+                            try? FileManager.default.removeItem(at: store.fileURL(for: id))
+                            store.refreshInstalled()
+                        } label: { Image(systemName: "trash") }
+                        .buttonStyle(.borderless)
+                    }
+                }
             }
 
             Section {
