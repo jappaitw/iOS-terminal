@@ -71,6 +71,7 @@
 		8C1F1B81BFED6855E41F1C34 /* LocalModelBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20D87AE8B315EF2DCDF3EB4D /* LocalModelBackend.swift */; };
 		8DF031A8F379249374057934 /* WebSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B3F28D5495E1F2213B8B25C /* WebSearch.swift */; };
 		8EEF343C5ABD60AC908C0978 /* TreeSitterPythonRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 1DF8BA92D148F1B78C294444 /* TreeSitterPythonRunestone */; };
+		8F993E0DE6EDD166434B889F /* SystemTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F07897AE08273419D035E30 /* SystemTelemetry.swift */; };
 		979828580212B4C5EBEAB139 /* LocalModelBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20D87AE8B315EF2DCDF3EB4D /* LocalModelBackend.swift */; };
 		98156726EC8D7D2B3444B77A /* PythonRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3687845290D50730FAE13489 /* PythonRuntimeTests.swift */; };
 		984DE125EA7926E8B7E68F3B /* TreeSitterJavaRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 550C859E14EFF5507F5511DF /* TreeSitterJavaRunestone */; };
@@ -211,6 +212,7 @@
 		78FE62ACE76118D1994AFF57 /* BuiltinsExtraTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltinsExtraTests.swift; sourceTree = "<group>"; };
 		7902E6722A8E6CF1EA2B774D /* EditorArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorArea.swift; sourceTree = "<group>"; };
 		7CD7B94C7E3B79223241F00D /* TerminalPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalPanel.swift; sourceTree = "<group>"; };
+		7F07897AE08273419D035E30 /* SystemTelemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemTelemetry.swift; sourceTree = "<group>"; };
 		80C9B2310FB1F2034AC7819F /* Acknowledgements.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Acknowledgements.json; sourceTree = "<group>"; };
 		81DE3A346DB3EEDF418417E5 /* Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Extensions.swift; sourceTree = "<group>"; };
 		843A86B33EFD137A25D8DF6E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -354,6 +356,7 @@
 				84FAAAB7BDC8CC8CAC20AC8C /* Settings.swift */,
 				2C66FED1C18EC5A534CDCA24 /* SkillSync.swift */,
 				BD585EAC031FAA4149CCB381 /* SSHConnection.swift */,
+				7F07897AE08273419D035E30 /* SystemTelemetry.swift */,
 				7CD7B94C7E3B79223241F00D /* TerminalPanel.swift */,
 				D5DA72C8D9164E4194BC9239 /* TerminalSession.swift */,
 				0A98E635BCF69DC10EE2A791 /* Theme.swift */,
@@ -813,6 +816,7 @@
 				432562B5F8510625428DE229 /* ShellParser.swift in Sources */,
 				2AF4728094C2CECD15CD4FCE /* ShellRuntime.swift in Sources */,
 				40F90E60D31C127BF5A368E5 /* SkillSync.swift in Sources */,
+				8F993E0DE6EDD166434B889F /* SystemTelemetry.swift in Sources */,
 				F34644F4DDD99F2B54B2137F /* TerminalPanel.swift in Sources */,
 				B5BED6C8CB938CDCF4B4595E /* TerminalSession.swift in Sources */,
 				712A02705B440FADDA048542 /* Theme.swift in Sources */,
@@ -958,7 +962,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 36;
+				CURRENT_PROJECT_VERSION = 37;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -1098,7 +1102,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 36;
+				CURRENT_PROJECT_VERSION = 37;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (

@@ -140,6 +140,7 @@ final class CodexProtocolClient {
             run_command. To show the user a web page or game, call preview_web with its path —
             there is no browser and no `open`/`xdg-open`/Safari here, so never try those.
             Use relative paths. Report the files you saved and the real tool results.
+            \(webSearchAllowed ? "For current or real-time information (weather, news, prices, recent docs), CALL the web_search tool — never reply that you lack network access or can't look things up." : "")
             """
             params["config"] = [
                 "features.apps": false,
@@ -318,6 +319,7 @@ final class CodexProtocolClient {
         switch type {
         case "agentMessage":
             if completed, let text = item["text"] as? String {
+                SystemTelemetry.shared.addApproxTokens(for: text)
                 out("\r\n\(text.replacingOccurrences(of: "\n", with: "\r\n"))\r\n")
             }
         case "commandExecution":

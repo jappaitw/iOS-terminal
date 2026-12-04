@@ -215,6 +215,34 @@ struct WorkspaceView: View {
 }
 
 /// The blue (or green, when remote) bar along the bottom.
+/// Live CPU / thermal / token readouts, refreshed every 2s while an AI agent
+/// tab is active. Temperature isn't exposed to apps, so the thermal state
+/// (nominal→critical) stands in as the heat signal.
+private struct TelemetryChips: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 2)) { _ in
+            let t = SystemTelemetry.shared
+            let thermal = t.thermal
+            HStack(spacing: 10) {
+                Label("\(t.tokens)", systemImage: "number")
+                Label("\(Int(t.cpuPercent()))%", systemImage: "cpu")
+                HStack(spacing: 3) {
+                    Circle().fill(thermalColor(thermal)).frame(width: 7, height: 7)
+                    Text(thermalLabel(thermal))
+                }
+            }
+            .lineLimit(1)
+        }
+    }
+
+    private func thermalColor(_ s: ProcessInfo.ThermalState) -> Color {
+        switch s { case .nominal: .green; case .fair: .yellow; case .serious: .orange; case .critical: .red; @unknown default: .gray }
+    }
+    private func thermalLabel(_ s: ProcessInfo.ThermalState) -> String {
+        switch s { case .nominal: "cool"; case .fair: "warm"; case .serious: "hot"; case .critical: "critical"; @unknown default: "?" }
+    }
+}
+
 struct StatusBar: View {
     @ObservedObject var workspace: Workspace
 
@@ -250,6 +278,9 @@ struct StatusBar: View {
             }
             LinkIndicator(workspace: workspace)
             Spacer()
+            if workspace.panel == .terminal, workspace.activeTerminal?.agentBackend != nil {
+                TelemetryChips()
+            }
             if let doc = workspace.activeDocument {
                 DocumentStatus(doc: doc)
             }
