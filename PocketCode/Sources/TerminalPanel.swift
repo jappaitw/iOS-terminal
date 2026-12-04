@@ -301,7 +301,7 @@ private struct TerminalKeyRow: View {
     private func send(_ s: String) { session.send(text: s); ctrlOn = session.terminalView.controlModifier }
 
     private func arrow(_ image: String, _ letter: String) -> RowKey {
-        .icon(image) {
+        .icon(image, repeats: true) {
             let app = session.terminalView.getTerminal().applicationCursor
             send("\u{1b}" + (app ? "O" : "[") + letter)
         }

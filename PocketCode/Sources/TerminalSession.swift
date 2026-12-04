@@ -104,6 +104,15 @@ final class TerminalSession: NSObject, ObservableObject, Identifiable, TerminalV
         tv.nativeForegroundColor = UIColor(hex: 0xCCCCCC)
         tv.caretColor = UIColor(hex: 0xCCCCCC)
         tv.optionAsMetaKey = true
+        // A terminal is not prose: autocorrect, smart quotes/dashes and
+        // predictive text corrupt commands, and their marked-text revisions are
+        // a known source of duplicated/garbled input (worst with CJK + dictation).
+        tv.autocorrectionType = .no
+        tv.autocapitalizationType = .none
+        tv.smartQuotesType = .no
+        tv.smartDashesType = .no
+        tv.smartInsertDeleteType = .no
+        tv.spellCheckingType = .no
         // Touch screens never "hover", so with the default mode OSC 8 links can't be tapped.
         tv.linkHighlightMode = .always
         tv.inputAccessoryView = nil // key row lives in TerminalPanel's layout instead

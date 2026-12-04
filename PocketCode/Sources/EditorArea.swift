@@ -267,8 +267,8 @@ private struct EditorKeyRow: View {
         let tv = doc.textView
         KeyRow(keys: [
             .icon("arrow.right.to.line", id: "indent") { tv.insertText(AppSettings.shared.indentString) },
-            .icon("arrow.left", id: "left") { move(tv, -1) },
-            .icon("arrow.right", id: "right") { move(tv, 1) },
+            .icon("arrow.left", id: "left", repeats: true) { move(tv, -1) },
+            .icon("arrow.right", id: "right", repeats: true) { move(tv, 1) },
         ] + ["{", "}", "(", ")", "[", "]", "<", ">", "=", ";", ":", "\"", "'", "`", "/", "\\", "|", "&", "$", "#", "_", "-", "+", "*", "!", "?"]
             .map { s in RowKey.text(s) { tv.insertText(s) } } + [
             .icon("arrow.uturn.backward", id: "undo") { tv.undoManager?.undo() },

@@ -80,13 +80,19 @@ enum LocalModelBackend {
         let ramGB = Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824
         let bytes = (try? FileManager.default.attributesOfItem(atPath: modelPath)[.size] as? Int) ?? 0
         let modelGB = Double(bytes ?? 0) / 1_073_741_824
-        if ramGB >= 11 { return (32768, 999, 1024) }          // Duo-class: everything on
+        // If the phone is already warm, start conservative to avoid tripping
+        // thermal throttling mid-answer (which collapses speed anyway).
+        let hot = ProcessInfo.processInfo.thermalState == .serious
+            || ProcessInfo.processInfo.thermalState == .critical
+
+        if ramGB >= 11 { return (32768, hot ? 32 : 999, hot ? 512 : 1024) }  // Duo-class
         // 4B on 8GB: batch 256 strangled prefill — agent turns re-ingest a long
         // system prompt every time, so prompt processing dominates felt speed.
         // 512 restores prefill; ngl 28 takes a bit more GPU while still leaving
-        // the compositor room (24 was UI-safe but slow).
-        if modelGB >= 2.0 { return (8192, 28, 512) }
-        return (contextSizeForDevice(), 999, 512)             // small model: full GPU is fine
+        // the compositor room (24 was UI-safe but slow). When already hot, drop
+        // to a cooler point.
+        if modelGB >= 2.0 { return hot ? (4096, 16, 256) : (8192, 28, 512) }
+        return (contextSizeForDevice(), 999, hot ? 256 : 512)  // small model
     }
 
     /// The KV cache grows with the conversation and, with a long agent loop, is

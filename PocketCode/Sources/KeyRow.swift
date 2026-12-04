@@ -17,11 +17,53 @@ struct RowKey: Identifiable {
     var title: String?
     var image: String?
     var highlighted = false
+    /// Hold-to-repeat (arrows, delete, indent) — a short delay then continuous fire.
+    var repeats = false
     var action: () -> Void
 
     static func text(_ t: String, _ action: @escaping () -> Void) -> RowKey { RowKey(id: t, title: t, action: action) }
-    static func icon(_ name: String, id: String? = nil, _ action: @escaping () -> Void) -> RowKey {
-        RowKey(id: id ?? name, image: name, action: action)
+    static func icon(_ name: String, id: String? = nil, repeats: Bool = false, _ action: @escaping () -> Void) -> RowKey {
+        RowKey(id: id ?? name, image: name, repeats: repeats, action: action)
+    }
+}
+
+/// A key-row pill. `repeats` keys fire once on press, then auto-repeat while held
+/// (0.35s initial delay, then ~18/s) like a hardware key.
+private struct PillButton: View {
+    let key: RowKey
+    @State private var delay: Timer?
+    @State private var repeatTimer: Timer?
+
+    var body: some View {
+        label
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { _ in if delay == nil && repeatTimer == nil { begin() } }
+                .onEnded { _ in end() })
+            .accessibilityLabel(key.title ?? key.id)
+    }
+
+    private var label: some View {
+        Group {
+            if let t = key.title { Text(t).font(.system(size: 14, weight: .medium, design: .monospaced)) }
+            else if let i = key.image { Image(systemName: i).font(.system(size: 14)) }
+        }
+        .foregroundStyle(Color(hex: 0xE0E0E0))
+        .frame(minWidth: 18)
+        .padding(.horizontal, 11).padding(.vertical, 6)
+        .background(key.highlighted ? Color(hex: 0x0E639C) : Color(hex: 0x3C3C3C), in: RoundedRectangle(cornerRadius: 6))
+    }
+
+    private func begin() {
+        key.action()
+        guard key.repeats else { return }
+        delay = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: false) { _ in
+            repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.055, repeats: true) { _ in key.action() }
+        }
+    }
+    private func end() {
+        delay?.invalidate(); delay = nil
+        repeatTimer?.invalidate(); repeatTimer = nil
     }
 }
 
@@ -55,20 +97,5 @@ struct KeyRow: View {
         .overlay(alignment: .top) { Rectangle().fill(Color(hex: 0x444444)).frame(height: 1) }
     }
 
-    private func pill(_ key: RowKey) -> some View {
-        Button(action: key.action) {
-            Group {
-                if let t = key.title { Text(t).font(.system(size: 14, weight: .medium, design: .monospaced)) }
-                else if let i = key.image { Image(systemName: i).font(.system(size: 14)) }
-            }
-            .foregroundStyle(Color(hex: 0xE0E0E0))
-            .frame(minWidth: 18)
-            .padding(.horizontal, 11).padding(.vertical, 6)
-            // Fixed dark pill: the key row belongs to the terminal, which
-            // stays dark in light mode — an adaptive color here would turn
-            // the pills light and make the fixed-light glyphs invisible.
-            .background(key.highlighted ? Color(hex: 0x0E639C) : Color(hex: 0x3C3C3C), in: RoundedRectangle(cornerRadius: 6))
-        }
-        .accessibilityLabel(key.title ?? key.id)
-    }
+    private func pill(_ key: RowKey) -> some View { PillButton(key: key) }
 }
