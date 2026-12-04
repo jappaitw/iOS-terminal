@@ -28,9 +28,10 @@ enum LocalModelBackend {
             out("\u{1B}[33mLocal model stopped (likely backgrounded mid-answer) — restarting…\u{1B}[0m\r\n")
         }
 
-        let (ggufPath, templateName) = await MainActor.run { () -> (String, String?) in
+        let (ggufPath, templateName, isMoE) = await MainActor.run { () -> (String, String?, Bool) in
             let store = ModelStore.shared
-            return (store.fileURL(for: activeID).path, store.template(for: activeID))
+            let moe = store.catalog.first { $0.id == activeID }?.moe ?? false
+            return (store.fileURL(for: activeID).path, store.template(for: activeID), moe)
         }
         guard FileManager.default.fileExists(atPath: ggufPath) else {
             out("\u{1B}[33mLocal model file missing.\u{1B}[0m\r\n")
@@ -40,8 +41,10 @@ enum LocalModelBackend {
         let template = templateName.flatMap { Bundle.main.path(forResource: $0, ofType: "jinja") }
         let tuning = tuningForDevice(modelPath: ggufPath)
         let f16 = useF16KV(modelPath: ggufPath)
-        out("\u{1B}[2mStarting local model… (context \(tuning.ctx / 1024)K, KV \(f16 ? "f16" : "q8_0"), GPU layers \(tuning.ngl == 999 ? "all" : String(tuning.ngl)))\u{1B}[0m\r\n")
-        let rc = pll_start(ggufPath, port, tuning.ctx, template, f16 ? 1 : 0, tuning.ngl, tuning.batch)
+        // MoE: attention/shared on GPU (ngl high), experts stream on CPU via --cpu-moe.
+        let ngl = isMoE ? 999 : tuning.ngl
+        out("\u{1B}[2mStarting local model… (context \(tuning.ctx / 1024)K, KV \(f16 ? "f16" : "q8_0"), \(isMoE ? "MoE experts on CPU" : "GPU layers \(ngl == 999 ? "all" : String(ngl)))")\u{1B}[0m\r\n")
+        let rc = pll_start(ggufPath, port, tuning.ctx, template, f16 ? 1 : 0, ngl, tuning.batch, isMoE ? 1 : 0)
         if rc != 0 {
             out("\u{1B}[33mLocal model already running or failed.\u{1B}[0m\r\n")
         }

@@ -21,7 +21,10 @@ extern "C" {
 /// saturated GPU makes the whole phone lag and throttle.
 /// `batch`: prefill batch size; smaller caps peak power (heat) at some
 /// prompt-processing speed cost.
-int pll_start(const char *model_path, int port, int context_size, const char *chat_template_path, int kv_f16, int ngl, int batch);
+/// `cpu_moe`: 1 keeps MoE expert weights on the CPU (mmap'd from storage, only
+/// the active experts paged in per token) while attention/shared layers go to
+/// the GPU — this is what lets a 30B-A3B-class MoE run on a phone's RAM budget.
+int pll_start(const char *model_path, int port, int context_size, const char *chat_template_path, int kv_f16, int ngl, int batch, int cpu_moe);
 
 #ifdef __cplusplus
 }

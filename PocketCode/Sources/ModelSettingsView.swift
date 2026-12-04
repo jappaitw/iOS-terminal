@@ -60,7 +60,7 @@ struct ModelSettingsView: View {
             Section("Local models") {
                 Text("This device: \(ramGB) GB RAM — suggested \(ramGB >= 12 ? "up to 4B" : "1.5B–3B")")
                     .font(.caption).foregroundStyle(VS.textDim)
-                ForEach(store.catalog) { model in
+                ForEach(store.catalog.filter { !$0.moe || ramGB >= $0.minRAMGB }) { model in
                     row(for: model)
                 }
                 // Any .gguf that reached Documents/models outside the catalog —

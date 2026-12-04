@@ -9,6 +9,7 @@ struct CatalogModel: Identifiable, Hashable {
     let template: String      // resource name in llama-templates (without .jinja)
     let note: String          // one-line capability / recommendation
     let minRAMGB: Int         // suggested minimum device RAM
+    var moe = false           // Mixture-of-Experts: experts stream from storage (--cpu-moe)
 
     var sizeText: String { ByteCountFormatter.string(fromByteCount: sizeBytes, countStyle: .file) }
 }
@@ -32,6 +33,13 @@ final class ModelStore: ObservableObject {
 
     /// Curated list. Prefer Instruct/clean-licence; coder builds are completion-only.
     let catalog: [CatalogModel] = [
+        // MoE: 30B total params but only ~3B active per token. With --cpu-moe the
+        // experts stream from storage, so a 12GB+ device gets ~30B smarts at
+        // roughly 3B decode cost. Coding-specialised. Hidden on 8GB (won't fit).
+        CatalogModel(id: "Qwen3-Coder-30B-A3B-Instruct-Q4_K_M", name: "Qwen3 Coder 30B·A3B (MoE)",
+                     sizeBytes: 18_600_000_000,
+                     url: URL(string: "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/main/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf")!,
+                     template: "qwen3", note: "Experimental · 12GB+ only · experts stream from storage", minRAMGB: 12, moe: true),
         // Qwen3's GGUF ships a complete chat template (incl. tool-call markup),
         // so "qwen3" resolves to no bundled resource and llama uses the built-in
         // one — exactly what we want. 2507-Instruct is the NON-thinking variant

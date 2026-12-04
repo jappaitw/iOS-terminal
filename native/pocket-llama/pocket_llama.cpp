@@ -10,7 +10,7 @@
 
 int llama_server(int argc, char **argv); // from libllama-server-impl
 
-extern "C" int pll_start(const char *model_path, int port, int context_size, const char *chat_template_path, int kv_f16, int ngl, int batch) {
+extern "C" int pll_start(const char *model_path, int port, int context_size, const char *chat_template_path, int kv_f16, int ngl, int batch, int cpu_moe) {
     static std::atomic_bool started{false};
     bool expected = false;
     if (!started.compare_exchange_strong(expected, true)) {
@@ -18,7 +18,7 @@ extern "C" int pll_start(const char *model_path, int port, int context_size, con
     }
     std::string model = model_path ? model_path : "";
     std::string tmpl = chat_template_path ? chat_template_path : "";
-    std::thread([model, port, context_size, tmpl, kv_f16, ngl, batch] {
+    std::thread([model, port, context_size, tmpl, kv_f16, ngl, batch, cpu_moe] {
         std::vector<std::string> args = {
             "llama-server",
             "-m", model,
@@ -44,6 +44,10 @@ extern "C" int pll_start(const char *model_path, int port, int context_size, con
             // free — the single biggest felt-speed AND heat win (less compute).
             "--cache-reuse", "256",
         };
+        if (cpu_moe) {
+            // MoE experts on CPU (mmap'd from storage), attention/shared on GPU.
+            args.push_back("--cpu-moe");
+        }
         // KV cache precision is a speed/memory trade the caller picks by device
         // RAM and model size: f16 is faster to decode; q8_0 is ~half the memory
         // (used for a big model on a tight device to avoid a jetsam OOM).
