@@ -365,18 +365,24 @@ final class PocketTerminalView: SwiftTerm.TerminalView {
         }
     }()
 
-    /// iOS anchors the input-language / dictation pill to the UITextInput's
-    /// textInputView + caretRect. Moving the caret rect proved unreliable (the
-    /// pill has its own placement quirks), so hide the pill entirely: answer
-    /// `textInputView` with an invisible 1pt anchor parked far off-screen and
-    /// report the caret inside it — the HUD follows the anchor out of view.
-    /// Same objc-runtime shim as hasText (the originals live in an extension).
+    /// The input-language / dictation pill is SYSTEM UI: iOS always shows it on
+    /// responder/input-mode changes, exposes no public API to suppress it, and
+    /// CLAMPS it back on-screen — an off-screen anchor just degrades to the
+    /// top-left corner (field-tested). So the strategy is placement, not
+    /// hiding: park the anchor at the bottom-right, where the pill tucks in
+    /// over the key row instead of covering content. Positioned on layout.
     private let hudAnchor: UIView = {
-        let v = UIView(frame: CGRect(x: -4000, y: -4000, width: 1, height: 1))
+        let v = UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
         v.isUserInteractionEnabled = false
         v.alpha = 0
         return v
     }()
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        hudAnchor.frame = CGRect(x: max(0, bounds.width - 10),
+                                 y: max(0, bounds.height - 12), width: 1, height: 1)
+    }
 
     private static let installCaretRect: Void = {
         let rectType = "{CGRect={CGPoint=dd}{CGSize=dd}}@:@"
