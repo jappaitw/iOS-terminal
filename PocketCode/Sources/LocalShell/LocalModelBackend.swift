@@ -81,7 +81,11 @@ enum LocalModelBackend {
         let bytes = (try? FileManager.default.attributesOfItem(atPath: modelPath)[.size] as? Int) ?? 0
         let modelGB = Double(bytes ?? 0) / 1_073_741_824
         if ramGB >= 11 { return (32768, 999, 1024) }          // Duo-class: everything on
-        if modelGB >= 2.0 { return (8192, 24, 256) }          // 4B on 8GB: share + cool
+        // 4B on 8GB: batch 256 strangled prefill — agent turns re-ingest a long
+        // system prompt every time, so prompt processing dominates felt speed.
+        // 512 restores prefill; ngl 28 takes a bit more GPU while still leaving
+        // the compositor room (24 was UI-safe but slow).
+        if modelGB >= 2.0 { return (8192, 28, 512) }
         return (contextSizeForDevice(), 999, 512)             // small model: full GPU is fine
     }
 
