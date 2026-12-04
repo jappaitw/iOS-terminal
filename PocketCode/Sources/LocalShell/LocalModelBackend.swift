@@ -38,10 +38,10 @@ enum LocalModelBackend {
         }
 
         let template = templateName.flatMap { Bundle.main.path(forResource: $0, ofType: "jinja") }
-        let ctx = contextSizeForDevice()
+        let tuning = tuningForDevice(modelPath: ggufPath)
         let f16 = useF16KV(modelPath: ggufPath)
-        out("\u{1B}[2mStarting local model… (context \(ctx / 1024)K, KV \(f16 ? "f16" : "q8_0"))\u{1B}[0m\r\n")
-        let rc = pll_start(ggufPath, port, ctx, template, f16 ? 1 : 0)
+        out("\u{1B}[2mStarting local model… (context \(tuning.ctx / 1024)K, KV \(f16 ? "f16" : "q8_0"), GPU layers \(tuning.ngl == 999 ? "all" : String(tuning.ngl)))\u{1B}[0m\r\n")
+        let rc = pll_start(ggufPath, port, tuning.ctx, template, f16 ? 1 : 0, tuning.ngl, tuning.batch)
         if rc != 0 {
             out("\u{1B}[33mLocal model already running or failed.\u{1B}[0m\r\n")
         }
@@ -67,6 +67,22 @@ enum LocalModelBackend {
         wire_api = "responses"
         """
         try? text.write(to: config, atomically: true, encoding: .utf8)
+    }
+
+    /// Per-device inference tuning. The lesson from the field (16 Pro + 4B,
+    /// build 32): the UI renders on the SAME Metal GPU — full offload plus the
+    /// default 2048 prefill batch saturated it, the whole phone lagged, heat
+    /// spiked, thermal throttling killed the stream. A big model on a tight
+    /// device therefore gets a PARTIAL offload (GPU and CPU share the work,
+    /// the compositor breathes), a small prefill batch (caps peak power) and
+    /// a halved context (wired-memory pressure).
+    private static func tuningForDevice(modelPath: String) -> (ctx: Int32, ngl: Int32, batch: Int32) {
+        let ramGB = Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824
+        let bytes = (try? FileManager.default.attributesOfItem(atPath: modelPath)[.size] as? Int) ?? 0
+        let modelGB = Double(bytes ?? 0) / 1_073_741_824
+        if ramGB >= 11 { return (32768, 999, 1024) }          // Duo-class: everything on
+        if modelGB >= 2.0 { return (8192, 24, 256) }          // 4B on 8GB: share + cool
+        return (contextSizeForDevice(), 999, 512)             // small model: full GPU is fine
     }
 
     /// The KV cache grows with the conversation and, with a long agent loop, is

@@ -113,3 +113,18 @@ MoE:每 token 只啟用 k 個 experts(如 Qwen3-30B-A3B:30B 總參、3B 活躍)
 
 ### 實測協議(每層上線的驗收)
 同一 prompt(固定 512 token 輸出)記錄:tok/s(prefill/decode 分開)、機身溫度、電量消耗;機型:James16pro(floor)+ Duo(到手後)。數據回填本文件 §1 的理論表。
+
+---
+
+## 7. 實測教訓 #1(2026-12-04,16 Pro + Qwen3 4B,build 32→33)
+
+**現象**:`-ngl 999` + 預設 batch 2048 → 整機 UI 遲緩、溫度急升、熱節流後 stream 中斷(Turn failed)。
+
+**機制**:UI compositor 與 llama 共用同一顆 Metal GPU —— 全層 offload + 大 batch prefill
+把 GPU 打滿 = UI 餓死 + 峰值功耗拉滿 → 節流 → tok/s 崩 → 串流逾時。
+
+**修正(build 33)**:per-device 調校取代「開到最大」——
+8GB+大模型:ngl 24 / batch 256 / ctx 8K;8GB+小模型:全層 / 512 / 16K;12GB+:全層 / 1024 / 32K。
+
+**原則**:行動裝置的加速配置是「與 UI 共存的配比問題」,不是 max 問題。LLM Hub 的
+per-chip 調校本質即此。

@@ -16,7 +16,12 @@ extern "C" {
 /// quantization (~half the KV memory, but slower). The caller picks based on
 /// device RAM and model size. Returns 0 if the server thread launched; the
 /// model loads async (poll GET /health).
-int pll_start(const char *model_path, int port, int context_size, const char *chat_template_path, int kv_f16);
+/// `ngl`: how many layers go to the Metal GPU. 999 = all; LESS on tight
+/// devices on purpose — the UI renders on the same GPU, and a fully
+/// saturated GPU makes the whole phone lag and throttle.
+/// `batch`: prefill batch size; smaller caps peak power (heat) at some
+/// prompt-processing speed cost.
+int pll_start(const char *model_path, int port, int context_size, const char *chat_template_path, int kv_f16, int ngl, int batch);
 
 #ifdef __cplusplus
 }

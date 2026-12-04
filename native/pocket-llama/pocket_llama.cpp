@@ -10,7 +10,7 @@
 
 int llama_server(int argc, char **argv); // from libllama-server-impl
 
-extern "C" int pll_start(const char *model_path, int port, int context_size, const char *chat_template_path, int kv_f16) {
+extern "C" int pll_start(const char *model_path, int port, int context_size, const char *chat_template_path, int kv_f16, int ngl, int batch) {
     static std::atomic_bool started{false};
     bool expected = false;
     if (!started.compare_exchange_strong(expected, true)) {
@@ -18,7 +18,7 @@ extern "C" int pll_start(const char *model_path, int port, int context_size, con
     }
     std::string model = model_path ? model_path : "";
     std::string tmpl = chat_template_path ? chat_template_path : "";
-    std::thread([model, port, context_size, tmpl, kv_f16] {
+    std::thread([model, port, context_size, tmpl, kv_f16, ngl, batch] {
         std::vector<std::string> args = {
             "llama-server",
             "-m", model,
@@ -32,11 +32,13 @@ extern "C" int pll_start(const char *model_path, int port, int context_size, con
             // Flash attention speeds up attention and is the prerequisite for a
             // quantized KV cache.
             "--flash-attn", "on",
-            // Offload every layer to the Metal GPU. llama-server defaults to
-            // CPU-only without -ngl — we were linking ggml-metal and never
-            // using it (slower AND hotter: CPU inference is the heat source).
-            // Apple unified memory means "all layers" costs no extra copies.
-            "-ngl", "999",
+            // GPU layer count and prefill batch come from the caller: the UI
+            // renders on the SAME GPU, so saturating it (full offload + big
+            // batches) makes the whole phone lag, spike heat, and throttle —
+            // field-tested on a 16 Pro with a 4B model. Tight devices get a
+            // partial offload and a small batch instead.
+            "-ngl", std::to_string(ngl > 0 ? ngl : 999),
+            "--batch-size", std::to_string(batch > 0 ? batch : 512),
         };
         // KV cache precision is a speed/memory trade the caller picks by device
         // RAM and model size: f16 is faster to decode; q8_0 is ~half the memory
