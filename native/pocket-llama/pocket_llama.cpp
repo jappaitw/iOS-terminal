@@ -39,6 +39,10 @@ extern "C" int pll_start(const char *model_path, int port, int context_size, con
             // partial offload and a small batch instead.
             "-ngl", std::to_string(ngl > 0 ? ngl : 999),
             "--batch-size", std::to_string(batch > 0 ? batch : 512),
+            // Agent turns resend the same long system prompt + conversation
+            // prefix every time; KV prefix reuse makes later prefills nearly
+            // free — the single biggest felt-speed AND heat win (less compute).
+            "--cache-reuse", "256",
         };
         // KV cache precision is a speed/memory trade the caller picks by device
         // RAM and model size: f16 is faster to decode; q8_0 is ~half the memory
