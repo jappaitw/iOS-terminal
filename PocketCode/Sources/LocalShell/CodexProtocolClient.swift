@@ -109,6 +109,11 @@ final class CodexProtocolClient {
 
     // MARK: threads & turns
 
+    /// Read once at thread start (off the main actor, blocking is fine here).
+    private var webSearchAllowed: Bool {
+        DispatchQueue.main.sync { AppSettings.shared.allowWebSearch }
+    }
+
     func startThread(cwd: String, model: String? = nil, provider: String? = nil,
                      local: Bool = false, remoteHost: String? = nil) -> String? {
         var params: [String: Any] = ["cwd": cwd]
@@ -154,6 +159,12 @@ final class CodexProtocolClient {
             if remoteHost != nil {
                 tools.append(localTool("open_terminal", description: "Open an interactive terminal tab in Pocode on the user's phone (a real TTY) running a command on the remote. Use this — never osascript or a remote GUI — for anything that needs an interactive terminal: TUI/curses apps, games, REPLs, vim, or long-running interactive processes. Returns immediately; the user interacts in the new tab on their phone.",
                                        arguments: ["command": "The command to run interactively, e.g. python3 game.py."]))
+            }
+            // web_search is the only tool that leaves the device; offer it only
+            // when the user allows it, so an offline workflow has a hard guarantee.
+            if webSearchAllowed {
+                tools.append(localTool("web_search", description: "Search the public web and return result snippets with their URLs. Use it for current information the model can't know (news, docs, prices, API usage). Requires network.",
+                                       arguments: ["query": "What to search for."]))
             }
             params["dynamicTools"] = tools
         }
@@ -254,6 +265,8 @@ final class CodexProtocolClient {
                 let title = (path as NSString).lastPathComponent
                 workspace.services.showWebPreview?(title, html)
                 return (true, "Opened \(title) in Pocode's web view on the phone.")
+            case "web_search":
+                return WebSearch.run(arguments["query"])
             default:
                 return (false, "Unknown workspace tool.")
             }
@@ -292,6 +305,8 @@ final class CodexProtocolClient {
             } catch {
                 return (false, "Could not read \(path): \(error.localizedDescription)")
             }
+        case "web_search":
+            return WebSearch.run(arguments["query"])
         default:
             return (false, "Unknown local workspace tool.")
         }

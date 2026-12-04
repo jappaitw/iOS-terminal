@@ -13,6 +13,11 @@ final class AppSettings: ObservableObject {
     @Published var lineWrapping: Bool { didSet { save("lineWrapping", lineWrapping) } }
     @Published var terminalFontSize: Double { didSet { save("terminalFontSize", terminalFontSize) } }
     @Published var showKeyRow: Bool { didSet { save("showKeyRow", showKeyRow) } }
+    /// The ONLY agent tool that reaches the public internet. Off = a hard
+    /// offline guarantee for the agent's tools (the models themselves still
+    /// use the network unless a local model is selected). The single switch an
+    /// offline / air-gapped workflow flips.
+    @Published var allowWebSearch: Bool { didSet { save("allowWebSearch", allowWebSearch) } }
     @Published var showHiddenFiles: Bool { didSet { save("showHiddenFiles", showHiddenFiles) } }
     /// "system" / "light" / "dark" — mirrors iOS's own appearance choices.
     @Published var appearance: String { didSet { save("appearance", appearance) } }
@@ -30,6 +35,7 @@ final class AppSettings: ObservableObject {
         lineWrapping = v("lineWrapping", false)
         terminalFontSize = v("terminalFontSize", 12)
         showKeyRow = v("showKeyRow", true)
+        allowWebSearch = v("allowWebSearch", true)
         showHiddenFiles = v("showHiddenFiles", true)
         appearance = v("appearance", "dark")
     }

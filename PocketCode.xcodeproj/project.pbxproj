@@ -69,6 +69,7 @@
 		84EF8FE6216AB1CC33B52CD9 /* BuiltinsExtra.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6192A2D5A2E0A882C56A341 /* BuiltinsExtra.swift */; };
 		8AFA9DCB0D1D0A84E2E3E610 /* TreeSitterSwiftRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = C596376B087064EC8D9C08A6 /* TreeSitterSwiftRunestone */; };
 		8C1F1B81BFED6855E41F1C34 /* LocalModelBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20D87AE8B315EF2DCDF3EB4D /* LocalModelBackend.swift */; };
+		8DF031A8F379249374057934 /* WebSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B3F28D5495E1F2213B8B25C /* WebSearch.swift */; };
 		8EEF343C5ABD60AC908C0978 /* TreeSitterPythonRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 1DF8BA92D148F1B78C294444 /* TreeSitterPythonRunestone */; };
 		979828580212B4C5EBEAB139 /* LocalModelBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20D87AE8B315EF2DCDF3EB4D /* LocalModelBackend.swift */; };
 		98156726EC8D7D2B3444B77A /* PythonRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3687845290D50730FAE13489 /* PythonRuntimeTests.swift */; };
@@ -86,6 +87,7 @@
 		A42EB8146F8C3D419B9F76D5 /* TreeSitterTypeScriptRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 179F90AA7E4D3236F1B920DE /* TreeSitterTypeScriptRunestone */; };
 		A55C1B3AE47337891C3278AF /* WebPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 877CD69B83066BC20F5F588B /* WebPreview.swift */; };
 		A56DFD854AFE396575F887DC /* GitHubAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74448FD771D98ED49896DB2A /* GitHubAccount.swift */; };
+		A8FB87A1C62DA63A893AC5CE /* WebSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B3F28D5495E1F2213B8B25C /* WebSearch.swift */; };
 		A92F0A94E7C6EB6A987FAD1E /* TreeSitterMarkdownRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = B6E0523E47049614170F23B4 /* TreeSitterMarkdownRunestone */; };
 		AAECAE5BD513B5FCA88B4C40 /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = B75325CA0BB6FEDFB4137371 /* SwiftTerm */; };
 		AD67B5CED5783C66ED33796B /* Licenses.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE168D17AF51560EB6F528A4 /* Licenses.swift */; };
@@ -184,6 +186,7 @@
 		3794A9B858E00D1557038853 /* BenchmarkRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkRuntime.swift; sourceTree = "<group>"; };
 		392EF34B7CC8ACA14ED9A4C6 /* LanguageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageTests.swift; sourceTree = "<group>"; };
 		3AB46FBBCB8F8891F675A804 /* KeyFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyFixtures.swift; sourceTree = "<group>"; };
+		3B3F28D5495E1F2213B8B25C /* WebSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebSearch.swift; sourceTree = "<group>"; };
 		3CBB2E431B1A49326B42E072 /* pocket_llama.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pocket_llama.h; sourceTree = "<group>"; };
 		3E51F380E2B7CBC22C3FF318 /* pocket_wasm.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pocket_wasm.h; sourceTree = "<group>"; };
 		3F05EA9B3B641A1A370BD0DA /* GitRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitRuntime.swift; sourceTree = "<group>"; };
@@ -472,6 +475,7 @@
 				05B527D8581A96F64959F1C3 /* ShellParser.swift */,
 				B090FCEB9618984ECE6815A4 /* ShellRuntime.swift */,
 				EA29C5CE87C0630BC1C87513 /* WasmRuntime.swift */,
+				3B3F28D5495E1F2213B8B25C /* WebSearch.swift */,
 			);
 			path = LocalShell;
 			sourceTree = "<group>";
@@ -741,6 +745,7 @@
 				1C623FE1B65A2DEC04BCBB1C /* ShellParser.swift in Sources */,
 				23DF1E8FFD8659B477C48789 /* ShellRuntime.swift in Sources */,
 				FB9969421017BFA53C30F0FB /* WasmRuntime.swift in Sources */,
+				8DF031A8F379249374057934 /* WebSearch.swift in Sources */,
 				5B273A9380645CF5D46F6499 /* pocket_python.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -813,6 +818,7 @@
 				712A02705B440FADDA048542 /* Theme.swift in Sources */,
 				F3B360708A04A34F1CC75D8B /* WasmRuntime.swift in Sources */,
 				A55C1B3AE47337891C3278AF /* WebPreview.swift in Sources */,
+				A8FB87A1C62DA63A893AC5CE /* WebSearch.swift in Sources */,
 				E497B56819A6A320181321EC /* Workspace.swift in Sources */,
 				1DAA25C54C4BFA14308CE57A /* WorkspaceView.swift in Sources */,
 				D59403620E3F606339A6973F /* pc_wasm_stubs.c in Sources */,
@@ -952,7 +958,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 35;
+				CURRENT_PROJECT_VERSION = 36;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -1092,7 +1098,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 35;
+				CURRENT_PROJECT_VERSION = 36;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (

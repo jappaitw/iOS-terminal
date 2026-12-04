@@ -4,6 +4,7 @@ import SwiftUI
 /// Nothing ships preinstalled; the engine is built in, models are user-chosen.
 struct ModelSettingsView: View {
     @StateObject private var store = ModelStore.shared
+    @ObservedObject private var settings = AppSettings.shared
     @State private var customURL = ""
     @State private var hasClaudeKey = ClaudeCredentials.apiKey != nil
 
@@ -99,6 +100,14 @@ struct ModelSettingsView: View {
                 Text("Custom model")
             } footer: {
                 Text("Paste a direct .gguf link. Tool-calling may be unreliable on models we haven't verified.")
+            }
+
+            Section {
+                Toggle("Allow web search", isOn: $settings.allowWebSearch)
+            } header: {
+                Text("Agent tools")
+            } footer: {
+                Text("Lets the agent search the web for current information. It is the only agent tool that reaches the internet — turn it off for a fully offline workflow (with a local model, nothing leaves the device).")
             }
         }
         .navigationTitle("AI Model")
